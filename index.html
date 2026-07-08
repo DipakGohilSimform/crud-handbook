@@ -1,0 +1,4265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>React Query + Axios — CRUD Handbook (Zero → Production)</title>
+    <style>
+      :root {
+        --bg: #0a0e15;
+        --panel: #0f141d;
+        --panel-2: #151b27;
+        --border: #1f2735;
+        --border-2: #2b3547;
+        --text: #e9eef7;
+        --muted: #9aa6bb;
+        --faint: #5f6b80;
+        --red: #ff4154;
+        --cyan: #5cd6ff;
+        --green: #3dc98b;
+        --violet: #b195ff;
+        --gold: #f2b63d;
+        --code-bg: #0b0f17;
+        --sans:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+          Arial, sans-serif;
+        --mono:
+          ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas,
+          "Liberation Mono", monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.7;
+      }
+      ::selection {
+        background: rgba(255, 65, 84, 0.32);
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        background:
+          radial-gradient(
+            900px 520px at 88% -12%,
+            rgba(255, 65, 84, 0.075),
+            transparent 62%
+          ),
+          radial-gradient(
+            820px 540px at -12% 112%,
+            rgba(92, 214, 255, 0.055),
+            transparent 62%
+          );
+      }
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.5;
+        background-image: radial-gradient(
+          rgba(233, 238, 247, 0.04) 1px,
+          transparent 1px
+        );
+        background-size: 28px 28px;
+      }
+      :focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: 2px;
+        border-radius: 6px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+      .skip-link {
+        position: fixed;
+        left: -999px;
+        top: 10px;
+        z-index: 100;
+        background: var(--red);
+        color: #fff;
+        padding: 8px 14px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .skip-link:focus {
+        left: 10px;
+      }
+      .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 308px;
+        background: var(--panel);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        z-index: 40;
+      }
+      .brand {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 18px 18px 16px;
+        border-bottom: 1px solid var(--border);
+      }
+      .mark {
+        width: 40px;
+        height: 40px;
+        flex: none;
+        border-radius: 11px;
+        background: linear-gradient(
+          135deg,
+          var(--red),
+          #ff7a5c 46%,
+          var(--cyan)
+        );
+        display: grid;
+        place-items: center;
+        color: #0a0e15;
+        font-family: var(--mono);
+        font-weight: 800;
+        font-size: 15px;
+      }
+      .brand-name {
+        font-size: 14.5px;
+        font-weight: 750;
+        letter-spacing: -0.01em;
+        line-height: 1.25;
+      }
+      .brand-sub {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--faint);
+        margin-top: 3px;
+      }
+      .progress {
+        padding: 14px 18px 15px;
+        border-bottom: 1px solid var(--border);
+      }
+      .progress-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .progress-top b {
+        color: var(--text);
+        font-weight: 650;
+        letter-spacing: 0.08em;
+      }
+      .bar {
+        height: 6px;
+        border-radius: 99px;
+        background: var(--panel-2);
+        margin-top: 9px;
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        width: 0;
+        border-radius: 99px;
+        background: linear-gradient(90deg, var(--red), #ff7a5c);
+        transition: width 0.4s ease;
+      }
+      .bar.full i {
+        background: linear-gradient(90deg, var(--green), #7ee2b3);
+      }
+      .progress-done {
+        display: none;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.1em;
+        color: var(--green);
+        margin-top: 8px;
+      }
+      .progress.all .progress-done {
+        display: block;
+      }
+      .nav-search {
+        position: relative;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border);
+      }
+      .nav-search svg {
+        position: absolute;
+        left: 26px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 14px;
+        height: 14px;
+        color: var(--faint);
+        pointer-events: none;
+      }
+      .nav-search input {
+        width: 100%;
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 9px;
+        padding: 9px 12px 9px 36px;
+        font: inherit;
+        font-size: 13.5px;
+      }
+      .nav-search input::placeholder {
+        color: var(--faint);
+      }
+      .nav {
+        flex: 1;
+        overflow-y: auto;
+        padding: 8px 10px 14px;
+      }
+      .nav::-webkit-scrollbar {
+        width: 8px;
+      }
+      .nav::-webkit-scrollbar-thumb {
+        background: var(--border-2);
+        border-radius: 99px;
+      }
+      .phase-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        padding: 16px 8px 6px;
+      }
+      .phase-label .pdot {
+        width: 8px;
+        height: 8px;
+        border-radius: 3px;
+        background: var(--pc);
+        flex: none;
+      }
+      .p0 {
+        --pc: var(--cyan);
+      }
+      .p1 {
+        --pc: var(--green);
+      }
+      .p2 {
+        --pc: var(--red);
+      }
+      .p3 {
+        --pc: var(--violet);
+      }
+      .p4 {
+        --pc: var(--gold);
+      }
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        background: none;
+        border: 0;
+        border-left: 2px solid transparent;
+        color: var(--muted);
+        padding: 9px 8px 9px 10px;
+        border-radius: 0 9px 9px 0;
+        cursor: pointer;
+        font: inherit;
+        font-size: 13.5px;
+        line-height: 1.35;
+        text-align: left;
+      }
+      .nav-item:hover {
+        background: var(--panel-2);
+        color: var(--text);
+      }
+      .nav-item.active {
+        background: var(--panel-2);
+        border-left-color: var(--pc);
+        color: var(--text);
+      }
+      .nav-num {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--faint);
+        min-width: 20px;
+        flex: none;
+      }
+      .nav-item.active .nav-num {
+        color: var(--pc);
+      }
+      .nav-title {
+        flex: 1;
+      }
+      .nav-check {
+        width: 19px;
+        height: 19px;
+        flex: none;
+        border-radius: 50%;
+        border: 1.5px solid var(--border-2);
+        display: grid;
+        place-items: center;
+        color: transparent;
+        background: transparent;
+        padding: 0;
+        cursor: pointer;
+      }
+      .nav-check svg {
+        width: 10px;
+        height: 10px;
+      }
+      .nav-item.done .nav-check {
+        background: var(--green);
+        border-color: var(--green);
+        color: #08120c;
+      }
+      .nav-item.done .nav-title {
+        color: var(--faint);
+      }
+      .sidefoot {
+        border-top: 1px solid var(--border);
+        padding: 11px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: var(--faint);
+      }
+      .sidefoot kbd {
+        border: 1px solid var(--border-2);
+        border-bottom-width: 2px;
+        border-radius: 5px;
+        padding: 0 5px;
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .reset-btn {
+        background: none;
+        border: 0;
+        color: var(--faint);
+        font: inherit;
+        cursor: pointer;
+        text-decoration: underline dotted;
+        padding: 4px 0;
+      }
+      .reset-btn:hover {
+        color: var(--red);
+      }
+      .content {
+        position: relative;
+        z-index: 1;
+        margin-left: 308px;
+        min-height: 100vh;
+        padding: 52px 44px 100px;
+      }
+      .step {
+        display: none;
+        max-width: 800px;
+        margin: 0 auto;
+      }
+      .step.visible {
+        display: block;
+        animation: rise 0.3s ease both;
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .step-head {
+        position: relative;
+        padding-top: 6px;
+      }
+      .step-head::before {
+        content: attr(data-num);
+        position: absolute;
+        right: -6px;
+        top: -38px;
+        font-family: var(--mono);
+        font-size: 128px;
+        font-weight: 800;
+        letter-spacing: -6px;
+        color: rgba(233, 238, 247, 0.035);
+        line-height: 1;
+        pointer-events: none;
+      }
+      .crumbs {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 15px;
+      }
+      .chip {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 4px 10px;
+        border-radius: 99px;
+        border: 1px solid var(--border);
+        color: var(--muted);
+      }
+      .p0 .chip.pc {
+        color: var(--cyan);
+        border-color: rgba(92, 214, 255, 0.4);
+        background: rgba(92, 214, 255, 0.07);
+      }
+      .p1 .chip.pc {
+        color: var(--green);
+        border-color: rgba(61, 201, 139, 0.4);
+        background: rgba(61, 201, 139, 0.07);
+      }
+      .p2 .chip.pc {
+        color: var(--red);
+        border-color: rgba(255, 65, 84, 0.45);
+        background: rgba(255, 65, 84, 0.07);
+      }
+      .p3 .chip.pc {
+        color: var(--violet);
+        border-color: rgba(177, 149, 255, 0.4);
+        background: rgba(177, 149, 255, 0.07);
+      }
+      .p4 .chip.pc {
+        color: var(--gold);
+        border-color: rgba(242, 182, 61, 0.42);
+        background: rgba(242, 182, 61, 0.07);
+      }
+      .meta {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--faint);
+        letter-spacing: 0.05em;
+      }
+      .done-chip {
+        display: none;
+        color: var(--green);
+        border-color: rgba(61, 201, 139, 0.45);
+        background: rgba(61, 201, 139, 0.08);
+      }
+      .step.is-done .done-chip {
+        display: inline-block;
+      }
+      .step h1 {
+        font-size: 31px;
+        line-height: 1.22;
+        letter-spacing: -0.022em;
+        font-weight: 800;
+        margin: 0 0 10px;
+      }
+      .step h1 code {
+        font-size: 0.8em;
+      }
+      .lede {
+        font-size: 17px;
+        color: var(--muted);
+        margin: 0 0 6px;
+        max-width: 64ch;
+      }
+      .step h2 {
+        font-size: 19.5px;
+        font-weight: 750;
+        letter-spacing: -0.012em;
+        margin: 38px 0 12px;
+      }
+      .step p {
+        margin: 14px 0;
+        max-width: 72ch;
+      }
+      .step ul,
+      .step ol {
+        padding-left: 22px;
+        max-width: 72ch;
+      }
+      .step li {
+        margin: 7px 0;
+      }
+      strong {
+        color: #fff;
+        font-weight: 650;
+      }
+      code {
+        font-family: var(--mono);
+      }
+      p code,
+      li code,
+      h1 code,
+      h2 code,
+      td code,
+      .lede code,
+      .callout code,
+      .next-up code {
+        background: #141b28;
+        border: 1px solid var(--border);
+        padding: 0.5px 6px;
+        border-radius: 6px;
+        font-size: 0.86em;
+        color: #dbe6f5;
+      }
+      .axiom {
+        margin: 24px 0;
+        padding: 16px 20px;
+        border-left: 3px solid var(--red);
+        background: linear-gradient(
+          90deg,
+          rgba(255, 65, 84, 0.09),
+          rgba(255, 65, 84, 0)
+        );
+        border-radius: 0 12px 12px 0;
+        font-size: 17.5px;
+        font-weight: 650;
+        letter-spacing: -0.008em;
+        color: #fff;
+        max-width: 66ch;
+      }
+      .axiom .ax-label {
+        display: block;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--red);
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      .callout {
+        margin: 20px 0;
+        padding: 14px 18px;
+        border: 1px solid var(--border);
+        border-left-width: 3px;
+        border-radius: 0 12px 12px 0;
+        background: var(--panel);
+      }
+      .callout p {
+        margin: 6px 0;
+      }
+      .callout ul,
+      .callout ol {
+        margin: 6px 0;
+      }
+      .callout > :last-child {
+        margin-bottom: 0;
+      }
+      .co-head {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      .co-what {
+        border-left-color: var(--cyan);
+      }
+      .co-what .co-head {
+        color: var(--cyan);
+      }
+      .co-why {
+        border-left-color: var(--green);
+      }
+      .co-why .co-head {
+        color: var(--green);
+      }
+      .co-gotcha {
+        border-left-color: var(--red);
+        background: rgba(255, 65, 84, 0.05);
+      }
+      .co-gotcha .co-head {
+        color: var(--red);
+      }
+      .co-prod {
+        border-left-color: var(--gold);
+      }
+      .co-prod .co-head {
+        color: var(--gold);
+      }
+      .co-try {
+        border-left-color: var(--violet);
+        background: rgba(177, 149, 255, 0.05);
+      }
+      .co-try .co-head {
+        color: var(--violet);
+      }
+      .co-check {
+        border-left-color: var(--green);
+        background: rgba(61, 201, 139, 0.05);
+      }
+      .co-check .co-head {
+        color: var(--green);
+      }
+      .code {
+        margin: 20px 0;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--code-bg);
+        overflow: hidden;
+      }
+      .code-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 10px 8px 14px;
+        background: #0e1420;
+        border-bottom: 1px solid var(--border);
+      }
+      .code-file {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--muted);
+        min-width: 0;
+      }
+      .code-file svg {
+        width: 13px;
+        height: 13px;
+        color: var(--faint);
+        flex: none;
+      }
+      .code-file span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .code-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+      }
+      .code-lang {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--faint);
+        border: 1px solid var(--border);
+        padding: 2.5px 7px;
+        border-radius: 99px;
+      }
+      .copy-btn {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--panel-2);
+        border: 1px solid var(--border-2);
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 11.5px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition:
+          color 0.18s,
+          border-color 0.18s,
+          background 0.18s;
+      }
+      .copy-btn:hover {
+        color: #fff;
+        border-color: var(--faint);
+      }
+      .copy-btn.copied {
+        color: var(--green);
+        border-color: rgba(61, 201, 139, 0.55);
+        background: rgba(61, 201, 139, 0.08);
+      }
+      .copy-btn svg {
+        width: 13px;
+        height: 13px;
+      }
+      .code pre {
+        margin: 0;
+        padding: 16px 18px;
+        overflow-x: auto;
+        font-family: var(--mono);
+        font-size: 13.5px;
+        line-height: 1.72;
+        color: #c9d6ea;
+        tab-size: 2;
+      }
+      .code pre::-webkit-scrollbar {
+        height: 8px;
+      }
+      .code pre::-webkit-scrollbar-thumb {
+        background: var(--border-2);
+        border-radius: 99px;
+      }
+      .tk-c {
+        color: #66748c;
+        font-style: italic;
+      }
+      .tk-s {
+        color: #9fd8a4;
+      }
+      .tk-k {
+        color: #ff7b8b;
+      }
+      .tk-n {
+        color: #f2b63d;
+      }
+      .tk-f {
+        color: #7cc7ff;
+      }
+      .tk-t {
+        color: #5cd6ff;
+      }
+      .tk-l {
+        color: #c9a6ff;
+      }
+      .tblwrap {
+        overflow-x: auto;
+        margin: 20px 0;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      table.tbl {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+        min-width: 540px;
+      }
+      .tbl th {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-align: left;
+        padding: 11px 14px;
+        background: #0e1420;
+        border-bottom: 1px solid var(--border);
+      }
+      .tbl td {
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      .tbl tr:last-child td {
+        border-bottom: 0;
+      }
+      .tbl td:first-child {
+        color: #fff;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .step-footer {
+        margin-top: 46px;
+        border-top: 1px solid var(--border);
+        padding-top: 18px;
+      }
+      .next-up {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        letter-spacing: 0.05em;
+        color: var(--faint);
+        margin-bottom: 12px;
+      }
+      .foot-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .foot-right {
+        display: flex;
+        gap: 10px;
+        margin-left: auto;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--panel);
+        border: 1px solid var(--border-2);
+        color: var(--text);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 11px 16px;
+        border-radius: 11px;
+        cursor: pointer;
+        transition:
+          border-color 0.18s,
+          background 0.18s,
+          transform 0.12s;
+      }
+      .btn:hover {
+        border-color: var(--faint);
+        background: var(--panel-2);
+      }
+      .btn:active {
+        transform: translateY(1px);
+      }
+      .btn svg {
+        width: 15px;
+        height: 15px;
+        flex: none;
+      }
+      .btn-primary {
+        background: var(--red);
+        border-color: var(--red);
+        color: #fff;
+      }
+      .btn-primary:hover {
+        background: #e83a4c;
+        border-color: #e83a4c;
+      }
+      .btn-primary.finished {
+        background: var(--green);
+        border-color: var(--green);
+        color: #07130c;
+      }
+      .btn[disabled] {
+        opacity: 0.55;
+        cursor: default;
+        transform: none;
+      }
+      .btn-skip {
+        color: var(--muted);
+      }
+      .topbar {
+        display: none;
+      }
+      .menu-btn {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        background: var(--panel);
+        border: 1px solid var(--border-2);
+        border-radius: 10px;
+        color: var(--text);
+        cursor: pointer;
+      }
+      .menu-btn svg {
+        width: 18px;
+        height: 18px;
+      }
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(4, 6, 10, 0.6);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s;
+        z-index: 35;
+      }
+      @media (max-width: 960px) {
+        .topbar {
+          display: flex;
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 56px;
+          align-items: center;
+          gap: 12px;
+          padding: 0 14px;
+          background: rgba(10, 14, 21, 0.92);
+          backdrop-filter: blur(8px);
+          border-bottom: 1px solid var(--border);
+          z-index: 50;
+        }
+        .tb-title {
+          font-size: 14px;
+          font-weight: 750;
+          line-height: 1.2;
+        }
+        .tb-sub {
+          font-family: var(--mono);
+          font-size: 10px;
+          color: var(--faint);
+          letter-spacing: 0.1em;
+        }
+        .sidebar {
+          transform: translateX(-105%);
+          transition: transform 0.25s ease;
+          width: 300px;
+          box-shadow: 24px 0 60px rgba(0, 0, 0, 0.5);
+          z-index: 60;
+        }
+        body.nav-open .sidebar {
+          transform: none;
+        }
+        body.nav-open .backdrop {
+          opacity: 1;
+          pointer-events: auto;
+        }
+        .content {
+          margin-left: 0;
+          padding: 80px 18px 84px;
+        }
+        .step-head::before {
+          display: none;
+        }
+        .step h1 {
+          font-size: 25px;
+        }
+        .lede {
+          font-size: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+
+    <div class="topbar">
+      <button
+        type="button"
+        class="menu-btn"
+        id="menuBtn"
+        aria-label="Open navigation"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <div>
+        <div class="tb-title">React Query × Axios — CRUD Handbook</div>
+        <div class="tb-sub">24 STEPS · ZERO → PRODUCTION</div>
+      </div>
+    </div>
+    <div class="backdrop" id="backdrop"></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Course navigation">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">{ }</div>
+        <div>
+          <div class="brand-name">React Query × Axios</div>
+          <div class="brand-sub">CRUD Handbook</div>
+        </div>
+      </div>
+      <div class="progress" id="progressBox">
+        <div class="progress-top">
+          <span>Progress</span><b id="progressCount">0 / 24</b>
+        </div>
+        <div class="bar" id="progressBar"><i id="progressFill"></i></div>
+        <div class="progress-done">
+          All 24 steps complete — production-ready.
+        </div>
+      </div>
+      <div class="nav-search">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          type="search"
+          id="navSearch"
+          placeholder="Filter steps…"
+          aria-label="Filter steps"
+        />
+      </div>
+      <nav class="nav" id="navList" aria-label="Steps"></nav>
+      <div class="sidefoot">
+        <span><kbd>←</kbd> <kbd>→</kbd> navigate</span>
+        <button type="button" class="reset-btn" id="resetBtn">
+          Reset progress
+        </button>
+      </div>
+    </aside>
+
+    <main class="content" id="content" tabindex="-1">
+      <!-- ============ PHASE 0 · FOUNDATION ============ -->
+
+      <section
+        class="step p0"
+        id="mental-model"
+        data-phase="0"
+        data-title="The mental model"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 0 · Foundation</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~8 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Read this first: the mental model</h1>
+          <p class="lede">
+            Two minutes of theory. It is the only theory in this handbook, and
+            every one of the next 23 steps depends on it.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this handbook?</div>
+          <p>
+            A 24-step path from an empty folder to a production-structured CRUD
+            app built with <strong>React&nbsp;19 + Vite</strong>,
+            <strong>TanStack Query v5</strong> (React Query) and
+            <strong>Axios</strong>. You build <em>one</em> app — a todo manager
+            with search — and keep upgrading it. Every code block is copy-paste
+            ready. How to use it: go in order, paste every block into a real
+            project, keep two terminals and the Query Devtools open at all
+            times, and hit <strong>Mark complete</strong> as you go — your
+            progress is saved.
+          </p>
+        </div>
+
+        <h2>Axios fetches. React Query manages.</h2>
+        <p>
+          <strong>Axios</strong> is the courier: it carries an HTTP request to
+          the server and brings the response back. That's its whole job.
+          <strong>React Query</strong> is the warehouse manager: it decides
+          <em>when</em> a request should run, stores the result in a cache under
+          a <strong>key</strong>, hands that cached data to every component that
+          asks for the same key, tracks whether it has gone stale, and refreshes
+          it at the right moments. React Query never talks to the network itself
+          — it calls the function you give it (which uses axios).
+        </p>
+        <p>
+          That's why the pairing works: React Query is a
+          <em>server-state manager</em>, not a fetching library. Server state is
+          different from client state (an open modal, input text) — it lives on
+          a machine you don't control, can go out of date behind your back, and
+          is shared between screens. It deserves its own tool.
+        </p>
+
+        <div class="axiom">
+          <span class="ax-label">The one sentence to internalize</span>
+          Parameters live in the key. Invalidating the key is how the UI updates
+          after a write.
+        </div>
+
+        <h2>The CRUD map you'll build</h2>
+        <div class="tblwrap">
+          <table class="tbl">
+            <tr>
+              <th>App action</th>
+              <th>HTTP + endpoint</th>
+              <th>React Query tool</th>
+              <th>Cache step</th>
+            </tr>
+            <tr>
+              <td>Read list</td>
+              <td><code>GET /todos</code></td>
+              <td><code>useQuery</code></td>
+              <td>cached under a key</td>
+            </tr>
+            <tr>
+              <td>Create</td>
+              <td><code>POST /todos</code></td>
+              <td><code>useMutation</code></td>
+              <td>invalidate <code>["todos"]</code></td>
+            </tr>
+            <tr>
+              <td>Update</td>
+              <td><code>PATCH /todos/:id</code></td>
+              <td><code>useMutation</code></td>
+              <td>invalidate <code>["todos"]</code></td>
+            </tr>
+            <tr>
+              <td>Delete</td>
+              <td><code>DELETE /todos/:id</code></td>
+              <td><code>useMutation</code></td>
+              <td>invalidate <code>["todos"]</code></td>
+            </tr>
+          </table>
+        </div>
+        <p>
+          Notice the pattern already:
+          <strong
+            >one hook for reading, one hook for writing, and every write ends by
+            invalidating the read.</strong
+          >
+          The whole handbook is variations of that loop.
+        </p>
+
+        <div class="callout co-why">
+          <div class="co-head">What you will NOT do, ever again</div>
+          <p>
+            No <code>useEffect</code> for data fetching. No copying server data
+            into <code>useState</code>, Redux, Zustand, or Context. No manually
+            splicing an item into a list after a POST. If your fingers itch to
+            do any of these later, that itch is the misunderstanding this
+            handbook removes.
+          </p>
+        </div>
+
+        <div class="callout co-check">
+          <div class="co-head">Checkpoint — answer without looking</div>
+          <p>
+            1. Which library actually performs the HTTP request — axios or React
+            Query?<br />2. What are the two jobs of a query key (from the boxed
+            sentence)?<br />3. Which single React Query hook handles Create,
+            Update <em>and</em> Delete?
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p0"
+        id="scaffold"
+        data-phase="0"
+        data-title="Scaffold the project"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 0 · Foundation</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~10 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Scaffold the project</h1>
+          <p class="lede">
+            A fresh Vite + React app with exactly four dependencies. Nothing you
+            won't use.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            This creates the workspace for the entire handbook. Vite is the
+            modern default for React apps (Create React App is deprecated —
+            don't use it). The four packages are: the query library, the HTTP
+            client, the devtools, and a fake REST server.
+          </p>
+        </div>
+
+        <div class="code" data-lang="bash" data-file="">
+          <script type="text/x-code">
+            # 1. Create the app (needs Node 18+)
+            npm create vite@latest rq-crud-app -- --template react
+            cd rq-crud-app
+
+            # 2. Runtime dependencies
+            npm install @tanstack/react-query axios
+
+            # 3. Dev-only tools: query devtools + a fake REST API
+            npm install -D @tanstack/react-query-devtools json-server@0.17.4
+
+            # 4. Start the dev server (keep this terminal open)
+            npm run dev
+          </script>
+        </div>
+
+        <p>What each package is for:</p>
+        <ul>
+          <li>
+            <code>@tanstack/react-query</code> — the server-state manager. Gives
+            you <code>useQuery</code>, <code>useMutation</code>, and the cache.
+          </li>
+          <li>
+            <code>axios</code> — the HTTP client that will actually hit the API.
+          </li>
+          <li>
+            <code>@tanstack/react-query-devtools</code> — a panel that shows the
+            live cache. You will learn more from watching it than from any
+            video.
+          </li>
+          <li>
+            <code>json-server@0.17.4</code> — turns a JSON file into a full REST
+            API in one command (pinned to the stable classic version).
+          </li>
+        </ul>
+
+        <div class="callout co-try">
+          <div class="co-head">Try it now</div>
+          <p>
+            Run <code>npm run dev</code> and open the printed URL (usually
+            <code>http://localhost:5173</code>). If you see the Vite + React
+            starter page, you're ready.
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p0"
+        id="backend"
+        data-phase="0"
+        data-title="Fake backend: json-server"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 0 · Foundation</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~10 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>A real fake backend with json-server</h1>
+          <p class="lede">
+            You can't learn CRUD against a fake API that forgets your writes.
+            json-server gives you real HTTP with real persistence — writes are
+            saved to a file.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            json-server reads one JSON file and exposes it as a complete REST
+            API: GET, POST, PATCH, DELETE, search, pagination — everything this
+            handbook needs. When you add a todo, it's written into
+            <code>db.json</code> on disk, so a refetch genuinely returns your
+            new item. That feedback loop is the point.
+          </p>
+        </div>
+
+        <p>
+          Create <code>db.json</code> in the project root (next to
+          <code>package.json</code>):
+        </p>
+        <div class="code" data-lang="json" data-file="db.json">
+          <script type="text/x-code">
+            {
+              "todos": [
+                { "id": 1, "title": "Learn useQuery", "done": true },
+                { "id": 2, "title": "Master mutations", "done": false },
+                { "id": 3, "title": "Ship a CRUD app", "done": false }
+              ]
+            }
+          </script>
+        </div>
+
+        <p>Add a script so you don't retype the command:</p>
+        <div
+          class="code"
+          data-lang="json"
+          data-file="package.json (scripts section)"
+        >
+          <script type="text/x-code">
+            {
+              "scripts": {
+                "dev": "vite",
+                "server": "json-server --watch db.json --port 3001"
+              }
+            }
+          </script>
+        </div>
+
+        <p>From now on you run <strong>two terminals</strong>, always:</p>
+        <div class="code" data-lang="bash" data-file="">
+          <script type="text/x-code">
+            # Terminal 1 — the API (leave running)
+            npm run server
+            # → resources available at http://localhost:3001/todos
+
+            # Terminal 2 — the React app (leave running)
+            npm run dev
+          </script>
+        </div>
+
+        <h2>The routes you get for free</h2>
+        <div class="tblwrap">
+          <table class="tbl">
+            <tr>
+              <th>Route</th>
+              <th>What it does</th>
+            </tr>
+            <tr>
+              <td><code>GET /todos</code></td>
+              <td>List all todos</td>
+            </tr>
+            <tr>
+              <td><code>GET /todos?q=milk</code></td>
+              <td>Full-text search</td>
+            </tr>
+            <tr>
+              <td><code>GET /todos?_page=1&amp;_limit=5</code></td>
+              <td>Pagination (used in step 21)</td>
+            </tr>
+            <tr>
+              <td><code>POST /todos</code></td>
+              <td>Create — auto-assigns an <code>id</code></td>
+            </tr>
+            <tr>
+              <td><code>PATCH /todos/1</code></td>
+              <td>Partially update todo 1</td>
+            </tr>
+            <tr>
+              <td><code>DELETE /todos/1</code></td>
+              <td>Delete todo 1</td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="callout co-try">
+          <div class="co-head">Try it now</div>
+          <p>
+            With the server running, open
+            <code>http://localhost:3001/todos</code> in your browser. You should
+            see the three todos as JSON. That URL is exactly what axios will
+            call.
+          </p>
+        </div>
+
+        <div class="callout co-gotcha">
+          <div class="co-head">Gotcha</div>
+          <p>
+            If a request ever fails with "Network Error", the cause is almost
+            always this terminal not running. Port 3001 keeps the API clear of
+            Vite's 5173 and other dev servers on 3000.
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p0"
+        id="axios-instance"
+        data-phase="0"
+        data-title="The Axios instance"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 0 · Foundation</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~8 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>One Axios instance to rule them all</h1>
+          <p class="lede">
+            Create a single configured client. From this moment, no file in the
+            app ever imports raw <code>axios</code> again.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            An axios <em>instance</em> is a pre-configured copy of axios: it
+            already knows the base URL and default headers, and later (step 20)
+            it becomes the single place where auth tokens and global error
+            handling live. Centralizing it means changing the API host is a
+            one-line edit, forever.
+          </p>
+        </div>
+
+        <div class="code" data-lang="js" data-file="src/lib/axios.js">
+          <script type="text/x-code">
+            import axios from "axios";
+
+            export const api = axios.create({
+              baseURL: "http://localhost:3001",
+              headers: { "Content-Type": "application/json" },
+            });
+
+            // Usage everywhere else in the app:
+            //   api.get("/todos")        →  GET  http://localhost:3001/todos
+            //   api.post("/todos", body) →  POST http://localhost:3001/todos
+          </script>
+        </div>
+
+        <h2>Why axios instead of fetch?</h2>
+        <ul>
+          <li>
+            <strong>It rejects on 4xx/5xx.</strong> React Query's
+            <code>isError</code> only works when the promise rejects. Axios
+            rejects on a 404; <code>fetch</code> silently resolves and counts it
+            as success. Pair axios with React Query and error handling comes for
+            free.
+          </li>
+          <li>
+            <strong>JSON by default.</strong> The response body is already
+            parsed on <code>response.data</code> — no
+            <code>res.json()</code> step.
+          </li>
+          <li>
+            <strong>Clean params.</strong>
+            <code>api.get("/todos", { params: { q } })</code> builds and encodes
+            the query string for you.
+          </li>
+          <li>
+            <strong>Interceptors.</strong> One choke point for attaching tokens
+            and normalizing errors (step 20).
+          </li>
+        </ul>
+
+        <div class="callout co-check">
+          <div class="co-head">Checkpoint — answer without looking</div>
+          <p>
+            1. Why does axios's reject-on-4xx behavior matter specifically to
+            React Query?<br />2. Where does the parsed response body live on an
+            axios response?
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p0"
+        id="provider"
+        data-phase="0"
+        data-title="QueryClient + Devtools"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 0 · Foundation</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~8 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Wire up QueryClient + Devtools</h1>
+          <p class="lede">
+            The <code>QueryClient</code> IS the cache. The provider makes it
+            available to every hook. The devtools make it visible to you.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            This is the one-time setup that turns React Query on.
+            <code>QueryClient</code> holds every cache entry and its
+            configuration; <code>&lt;QueryClientProvider&gt;</code> hands it to
+            the component tree via context;
+            <code>&lt;ReactQueryDevtools&gt;</code> renders a floating panel
+            showing the live cache — every key, its status, its data.
+          </p>
+        </div>
+
+        <div class="code" data-lang="jsx" data-file="src/main.jsx">
+          <script type="text/x-code">
+            import React from "react";
+            import ReactDOM from "react-dom/client";
+            import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+            import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+            import App from "./App.jsx";
+
+            const queryClient = new QueryClient({
+              defaultOptions: {
+                queries: {
+                  staleTime: 1000 * 30, // data counts as fresh for 30s (default is 0)
+                  retry: 1,             // retry a failed request once (default is 3)
+                },
+              },
+            });
+
+            ReactDOM.createRoot(document.getElementById("root")).render(
+              <React.StrictMode>
+                <QueryClientProvider client={queryClient}>
+                  <App />
+                  <ReactQueryDevtools initialIsOpen={false} />
+                </QueryClientProvider>
+              </React.StrictMode>
+            );
+          </script>
+        </div>
+
+        <p>
+          The two <code>defaultOptions</code> are deliberate for learning:
+          <code>retry: 1</code> means failures surface after seconds instead of
+          half a minute of silent retries, and <code>staleTime: 30s</code> stops
+          the app refetching on every window focus while you experiment. Step 10
+          explains both properly.
+        </p>
+
+        <div class="callout co-try">
+          <div class="co-head">
+            Try it now — and keep it open for the rest of the handbook
+          </div>
+          <p>
+            Reload the app and find the small React Query logo floating in a
+            corner. Click it. This panel stays open for the remaining 19 steps —
+            non-negotiable. Watching keys change status here is where the mental
+            model becomes permanent.
+          </p>
+        </div>
+
+        <div class="callout co-gotcha">
+          <div class="co-head">Gotcha</div>
+          <p>
+            If you ever see the error
+            <em>"No QueryClient set, use QueryClientProvider to set one"</em>, a
+            component is calling <code>useQuery</code> outside the provider. The
+            provider must wrap everything that uses the hooks.
+          </p>
+        </div>
+
+        <div class="callout co-check">
+          <div class="co-head">Checkpoint — answer without looking</div>
+          <p>
+            1. Which object actually stores the cached data?<br />2. What are
+            React Query's <em>default</em> values for <code>staleTime</code> and
+            <code>retry</code>?
+          </p>
+        </div>
+      </section>
+      <!-- ============ PHASE 1 · READ ============ -->
+
+      <section
+        class="step p1"
+        id="first-query"
+        data-phase="1"
+        data-title="Your first useQuery"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 1 · Read</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~12 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Your first <code>useQuery</code> — the R in CRUD</h1>
+          <p class="lede">
+            Replace everything in <code>App.jsx</code> with this. Twenty lines
+            that fetch, cache, and render — with zero <code>useEffect</code>.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            <code>useQuery</code> is the READ hook. You give it two things — a
+            <strong>key</strong> (where the data lives in the cache) and a
+            <strong>function</strong> (how to get it from the server) — and it
+            gives back the data plus every loading/error flag you need. It runs
+            automatically on mount; you never call it imperatively.
+          </p>
+        </div>
+
+        <div class="code" data-lang="jsx" data-file="src/App.jsx">
+          <script type="text/x-code">
+            import { useQuery } from "@tanstack/react-query";
+            import { api } from "./lib/axios";
+
+            const fetchTodos = () => api.get("/todos").then((res) => res.data);
+
+            export default function App() {
+              const { data, isPending, isError, error } = useQuery({
+                queryKey: ["todos"], // WHERE the result is stored in the cache
+                queryFn: fetchTodos, // HOW to get it (must return a promise)
+              });
+
+              if (isPending) return <p>Loading…</p>;
+              if (isError) return <p>Error: {error.message}</p>;
+
+              return (
+                <ul>
+                  {data.map((todo) => (
+                    <li key={todo.id}>{todo.title}</li>
+                  ))}
+                </ul>
+              );
+            }
+          </script>
+        </div>
+
+        <h2>Anatomy</h2>
+        <ul>
+          <li>
+            <code>queryKey: ["todos"]</code> — an array that uniquely identifies
+            this data. The whole of step 8 is about this.
+          </li>
+          <li>
+            <code>queryFn</code> — any function returning a promise. Ours
+            resolves to <code>res.data</code>, so the cache stores the todo
+            array itself, not the whole axios response.
+          </li>
+          <li>
+            The return object — <code>data</code>, <code>isPending</code>,
+            <code>isError</code>, <code>error</code> and more. React Query
+            re-renders the component whenever these change.
+          </li>
+        </ul>
+
+        <div class="callout co-try">
+          <div class="co-head">Try it now</div>
+          <p>
+            Open the devtools panel. You'll see one entry:
+            <code>["todos"]</code>. Watch its status badge:
+            <strong>fresh</strong> (green) for 30 seconds, then
+            <strong>stale</strong> (yellow). Navigate away in your head — if
+            this component unmounted, it would turn
+            <strong>inactive</strong> (gray). This status lifecycle is the
+            engine behind everything.
+          </p>
+        </div>
+
+        <div class="callout co-check">
+          <div class="co-head">Checkpoint — answer without looking</div>
+          <p>
+            1. What are the only two required options of
+            <code>useQuery</code>?<br />2. Why does <code>fetchTodos</code> end
+            with <code>.then((res) =&gt; res.data)</code>?
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p1"
+        id="three-states"
+        data-phase="1"
+        data-title="The three UI states"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 1 · Read</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~10 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>The three UI states (plus the secret fourth)</h1>
+          <p class="lede">
+            Every professional data UI answers three questions: is it loading,
+            did it fail, what's the data? React Query hands you the answers as
+            booleans.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            These flags are how you stop shipping blank screens and silent
+            failures. There's also a fourth, subtler state — a
+            <em>background</em> refetch while old data is still on screen — and
+            distinguishing it from the first load is what separates polished
+            apps from janky ones.
+          </p>
+        </div>
+
+        <div
+          class="code"
+          data-lang="jsx"
+          data-file="src/App.jsx (render logic)"
+        >
+          <script type="text/x-code">
+            const { data, isPending, isFetching, isError, error } = useQuery({
+              queryKey: ["todos"],
+              queryFn: fetchTodos,
+            });
+
+            if (isPending) return <p>Loading…</p>; // FIRST load: cache is empty
+            if (isError) return <p>Error: {error.message}</p>;
+
+            return (
+              <div>
+                {isFetching && <small>Refreshing…</small>} {/* background refetch */}
+                <ul>
+                  {data.map((todo) => (
+                    <li key={todo.id}>{todo.title}</li>
+                  ))}
+                </ul>
+              </div>
+            );
+          </script>
+        </div>
+
+        <div class="tblwrap">
+          <table class="tbl">
+            <tr>
+              <th>Flag</th>
+              <th>True when…</th>
+              <th>UI response</th>
+            </tr>
+            <tr>
+              <td><code>isPending</code></td>
+              <td>No data in the cache yet (very first load)</td>
+              <td>Spinner / skeleton</td>
+            </tr>
+            <tr>
+              <td><code>isFetching</code></td>
+              <td>Any request in flight — including background refetches</td>
+              <td>Subtle "refreshing" hint, or nothing</td>
+            </tr>
+            <tr>
+              <td><code>isError</code></td>
+              <td>
+                The queryFn's promise rejected (axios got a 4xx/5xx or network
+                failure)
+              </td>
+              <td>Show <code>error.message</code> + keep calm</td>
+            </tr>
+            <tr>
+              <td><code>isSuccess</code></td>
+              <td>Data is available</td>
+              <td>Render it</td>
+            </tr>
+          </table>
+        </div>
+
+        <p>
+          Notice that after the first load, <code>isPending</code> never turns
+          true again for this key — refetches happen in the background while
+          stale data stays on screen. That's why the list never "flickers back
+          to a spinner".
+        </p>
+
+        <div class="callout co-gotcha">
+          <div class="co-head">Two gotchas that cost people hours</div>
+          <p>
+            1. <strong>Errors appear late by design.</strong> React Query
+            retries failed requests (3 times by default; we set it to 1). If
+            your error UI seems broken, it's probably just retrying. Watch the
+            network tab.<br />2. <strong>v5 renamed things.</strong> Old
+            tutorials say <code>isLoading</code> for the first load — in v5
+            that's <code>isPending</code>. Old tutorials also pass
+            <code>useQuery(key, fn)</code> as two arguments — v5 takes a single
+            object, like every block in this handbook.
+          </p>
+        </div>
+
+        <div class="callout co-try">
+          <div class="co-head">Try it now</div>
+          <p>
+            Stop the json-server terminal (<code>Ctrl+C</code>) and reload the
+            app. Watch: loading → one retry → your error message. Restart the
+            server, reload, and you're back. You've now seen all the states on
+            purpose.
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p1"
+        id="query-keys"
+        data-phase="1"
+        data-title="Query keys"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 1 · Read</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~12 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Query keys — the identity of your data</h1>
+          <p class="lede">
+            The most important concept in the entire library. A key is not a
+            label; it's an address, a dependency array, and an invalidation
+            target all at once.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            Every cache entry lives under exactly one key. Components asking for
+            the same key share the same data and the same request (no duplicate
+            fetches). Change the key → React Query treats it as different data
+            and fetches it. Invalidate the key → React Query refreshes it.
+            Master the key and you've mastered the library.
+          </p>
+        </div>
+
+        <div class="code" data-lang="js" data-file="key patterns">
+          <script type="text/x-code">
+            // One array = one cache entry. Contents and order matter.
+
+            ["todos"]                  // the whole todos collection
+            ["todos", { q: "milk" }]   // todos filtered by a search term
+            ["todos", 5]               // one todo, id 5
+            ["users", userId, "posts"] // posts belonging to one user
+
+            // Partial matching — the superpower used by invalidation:
+            // ["todos"] is a prefix of  ["todos", { q: "milk" }]  and  ["todos", 5]
+            // → invalidating ["todos"] refreshes ALL of them at once.
+          </script>
+        </div>
+
+        <h2>The rules</h2>
+        <ul>
+          <li>
+            Keys are arrays of <strong>serializable</strong> values (strings,
+            numbers, plain objects). Go general → specific: entity first,
+            parameters after.
+          </li>
+          <li>
+            Inside objects, property order doesn't matter:
+            <code>{ q, page }</code> and <code>{ page, q }</code> hash to the
+            same key. Array order <em>does</em> matter.
+          </li>
+          <li>
+            <strong
+              >Every variable your <code>queryFn</code> uses must appear in the
+              key.</strong
+            >
+            This is the golden rule — break it and you'll serve stale, wrong
+            data (step 9 shows why).
+          </li>
+          <li>
+            A key change is a <em>fetch trigger</em>. The key is to
+            <code>useQuery</code> what the dependency array is to
+            <code>useEffect</code> — except React Query also caches every
+            variant it has ever seen.
+          </li>
+        </ul>
+
+        <div class="callout co-check">
+          <div class="co-head">Checkpoint — answer without looking</div>
+          <p>
+            1. What happens when a component renders with a query key the cache
+            has never seen?<br />2. Which keys does invalidating
+            <code>["todos"]</code> affect?<br />3. State the golden rule about
+            variables and keys.
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p1"
+        id="params-in-key"
+        data-phase="1"
+        data-title="Parameters live in the key"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 1 · Read</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~15 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Parameters live in the key: build search</h1>
+          <p class="lede">
+            A search box with no submit button, no <code>useEffect</code>, and
+            no debounce library — and it still caches every search you've ever
+            typed.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            Real lists are filtered, searched, and paginated. This step shows
+            the pattern for <em>all</em> of that: put the parameter into the
+            query key, use it in the queryFn, and React Query handles the rest —
+            refetching when it changes and caching each variant separately.
+          </p>
+        </div>
+
+        <div class="code" data-lang="jsx" data-file="src/App.jsx">
+          <script type="text/x-code">
+            import { useState } from "react";
+            import { useQuery } from "@tanstack/react-query";
+            import { api } from "./lib/axios";
+
+            export default function App() {
+              const [q, setQ] = useState(""); // client state — useState is CORRECT here
+
+              const { data, isPending, isError } = useQuery({
+                queryKey: ["todos", { q }], // ← the parameter is part of the identity
+                queryFn: () =>
+                  api.get("/todos", { params: q ? { q } : {} }).then((r) => r.data),
+              });
+
+              return (
+                <div>
+                  <input
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="Search todos…"
+                  />
+                  {isPending && <p>Loading…</p>}
+                  {isError && <p>Something went wrong.</p>}
+                  <ul>
+                    {data?.map((t) => (
+                      <li key={t.id}>{t.title}</li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            }
+          </script>
+        </div>
+
+        <h2>Follow the flow</h2>
+        <p>
+          You type "m" → <code>setQ</code> re-renders → the key becomes
+          <code>["todos", { q: "m" }]</code> → React Query has never seen that
+          key → it fetches and caches it. You type "mi" → new key → new fetch →
+          new cache entry. Now delete back to "m":
+          <strong>the list paints instantly</strong> from cache, while a
+          background refetch quietly revalidates it. You just built
+          stale-while-revalidate — the thing people write blog posts about — by
+          typing into a box.
+        </p>
+        <p>
+          Note the split: the input text is <em>client state</em>, so
+          <code>useState</code> is exactly right for it. The todo list is
+          <em>server state</em>, so it never touches <code>useState</code> — it
+          flows straight from the cache into the render.
+        </p>
+
+        <div class="callout co-why">
+          <div class="co-head">Why this replaces useEffect</div>
+          <p>
+            The old way: <code>useEffect(fetch, [q])</code> +
+            <code>setState</code> + hand-rolled loading flags + race-condition
+            bugs when responses arrive out of order. The key <em>is</em> your
+            dependency array now — and React Query also de-duplicates, caches,
+            and cancels the races for you.
+          </p>
+        </div>
+
+        <div class="callout co-gotcha">
+          <div class="co-head">Gotcha — the golden rule in action</div>
+          <p>
+            If you used <code>q</code> in the queryFn but kept the key as
+            <code>["todos"]</code>, typing would change nothing: same key →
+            React Query serves the cached result and sees no reason to refetch.
+            Every variable the queryFn reads goes in the key. Always.
+          </p>
+        </div>
+
+        <div class="callout co-try">
+          <div class="co-head">Try it now</div>
+          <p>
+            Type a few searches, then open the devtools panel: one cache entry
+            per search term, each with its own status. Clear back to an old term
+            and watch it serve instantly, then flick to "fetching" for the
+            background revalidate.
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p1"
+        id="caching"
+        data-phase="1"
+        data-title="Caching &amp; staleTime"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 1 · Read</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~15 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Caching, <code>staleTime</code>, and the refetch triggers</h1>
+          <p class="lede">
+            You don't fight React Query's refetching. You declare how long data
+            is fresh, and it does the rest.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            People's #1 confusion: "why is it fetching again?!" This step gives
+            you the complete, finite list of reasons — and the two dials that
+            control them. After this, refetch behavior is never mysterious
+            again.
+          </p>
+        </div>
+
+        <div class="code" data-lang="jsx" data-file="the two dials">
+          <script type="text/x-code">
+            useQuery({
+              queryKey: ["todos", { q }],
+              queryFn: () => api.get("/todos", { params: q ? { q } : {} }).then((r) => r.data),
+
+              staleTime: 1000 * 30,   // FRESHNESS: for 30s, serve from cache, never refetch.
+                                      // Default: 0 → everything is instantly stale.
+
+              gcTime: 1000 * 60 * 5,  // MEMORY: unused (inactive) entries are garbage-
+                                      // collected after 5 min. Default: 5 min. (v4: cacheTime)
+            });
+          </script>
+        </div>
+
+        <h2>Every trigger that can cause a refetch</h2>
+        <div class="tblwrap">
+          <table class="tbl">
+            <tr>
+              <th>Trigger</th>
+              <th>Fires when…</th>
+              <th>Refetches only if stale?</th>
+            </tr>
+            <tr>
+              <td>Mount</td>
+              <td>A component using the key appears</td>
+              <td>Yes</td>
+            </tr>
+            <tr>
+              <td>Window focus</td>
+              <td>You tab back to the app</td>
+              <td>Yes</td>
+            </tr>
+            <tr>
+              <td>Reconnect</td>
+              <td>The network comes back</td>
+              <td>Yes</td>
+            </tr>
+            <tr>
+              <td>Key change</td>
+              <td>A variable in the key changes</td>
+              <td>Fetches if that key isn't cached &amp; fresh</td>
+            </tr>
+            <tr>
+              <td>Invalidation</td>
+              <td>You call <code>invalidateQueries</code> (step 12)</td>
+              <td>Forces stale, then refetches</td>
+            </tr>
+            <tr>
+              <td><code>refetchInterval</code></td>
+              <td>Opt-in polling every N ms</td>
+              <td>—</td>
+            </tr>
+          </table>
+        </div>
+
+        <p>
+          Read the third column again:
+          <strong>fresh data is never refetched automatically.</strong> That's
+          the whole system. <code>staleTime</code> answers "how out-of-date can
+          this data be before I care?" — a stock ticker might say 0, a user
+          profile might say 5 minutes, a country list might say
+          <code>Infinity</code>.
+        </p>
+
+        <div class="callout co-try">
+          <div class="co-head">Try it now — the tab-switch experiment</div>
+          <p>
+            Edit a title directly in <code>db.json</code> and save. Click into
+            another browser tab, then back. Within 30s of the last fetch:
+            nothing (fresh). After 30s: the list silently updates on focus — old
+            data shown instantly, new data swapped in when it lands. That's
+            stale-while-revalidate, and it's why apps built on React Query feel
+            fast.
+          </p>
+        </div>
+
+        <div class="callout co-prod">
+          <div class="co-head">Production note</div>
+          <p>
+            Set a sane global <code>staleTime</code> (30–60s) in the QueryClient
+            defaults, then override per-query where data is unusually volatile
+            or unusually static. Leaving the default 0 everywhere is the main
+            cause of "my app spams the API".
+          </p>
+        </div>
+
+        <div class="callout co-check">
+          <div class="co-head">Checkpoint — answer without looking</div>
+          <p>
+            1. What does <code>staleTime</code> control vs
+            <code>gcTime</code>?<br />2. Name three of the automatic refetch
+            triggers.<br />3. Does a window-focus refetch fire for fresh data?
+          </p>
+        </div>
+      </section>
+      <!-- ============ PHASE 2 · WRITE — FULL CRUD ============ -->
+
+      <section
+        class="step p2"
+        id="create"
+        data-phase="2"
+        data-title="CREATE with useMutation"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 2 · Write</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~15 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>CREATE with <code>useMutation</code> — the C in CRUD</h1>
+          <p class="lede">
+            Queries run themselves; mutations run when you say so. One hook
+            covers every write verb — this step is POST.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            <code>useMutation</code> is the WRITE hook. It wraps a
+            side-effectful request (POST/PATCH/DELETE), gives you a
+            <code>.mutate(variables)</code> function to fire it, and tracks
+            <code>isPending</code>/<code>isError</code> for the write itself —
+            so buttons disable and errors surface with zero extra state.
+          </p>
+        </div>
+
+        <div
+          class="code"
+          data-lang="jsx"
+          data-file="src/App.jsx (AddTodo component)"
+        >
+          <script type="text/x-code">
+            import { useState } from "react";
+            import { useMutation, useQueryClient } from "@tanstack/react-query";
+            import { api } from "./lib/axios";
+
+            function AddTodo() {
+              const [title, setTitle] = useState("");
+              const queryClient = useQueryClient();
+
+              const createTodo = useMutation({
+                mutationFn: (newTodo) => api.post("/todos", newTodo).then((r) => r.data),
+                onSuccess: () => {
+                  queryClient.invalidateQueries({ queryKey: ["todos"] }); // ← step 12
+                  setTitle(""); // clear the form only when the server said yes
+                },
+              });
+
+              const handleSubmit = (e) => {
+                e.preventDefault();
+                if (!title.trim()) return;
+                createTodo.mutate({ title: title.trim(), done: false });
+              };
+
+              return (
+                <form onSubmit={handleSubmit}>
+                  <input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="What needs doing?"
+                  />
+                  <button disabled={createTodo.isPending}>
+                    {createTodo.isPending ? "Adding…" : "Add"}
+                  </button>
+                  {createTodo.isError && <p>Failed: {createTodo.error.message}</p>}
+                </form>
+              );
+            }
+          </script>
+        </div>
+
+        <h2>Anatomy</h2>
+        <ul>
+          <li>
+            <code>mutationFn</code> — receives whatever you pass to
+            <code>mutate()</code> (the "variables") and returns a promise.
+          </li>
+          <li>
+            <code>mutate(variables)</code> — the imperative trigger. Call it
+            from a submit handler, a click, wherever.
+          </li>
+          <li>
+            <code>isPending</code> — true while the POST is in flight. Wiring it
+            to <code>disabled</code> prevents double-submits — a real production
+            bug class, solved in one line.
+          </li>
+          <li>
+            <code>onSuccess</code> — runs after the server confirms. Cache
+            refresh and form reset belong here, not before.
+          </li>
+        </ul>
+
+        <div class="callout co-gotcha">
+          <div class="co-head">Gotchas</div>
+          <p>
+            Mutations never auto-run and never share state between components —
+            each <code>useMutation</code> call is its own instance. And unlike
+            queries, they do <strong>not retry by default</strong>: retrying a
+            POST could create duplicates.
+          </p>
+        </div>
+
+        <div class="callout co-try">
+          <div class="co-head">Try it now</div>
+          <p>
+            Add a todo, then open <code>db.json</code> in your editor — your
+            item is physically in the file, with a server-assigned
+            <code>id</code>. The write is real. The list updating instantly?
+            That's the invalidation line, explained next.
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p2"
+        id="invalidation"
+        data-phase="2"
+        data-title="Invalidation: closing the loop"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 2 · Write</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~12 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Invalidation — closing the write→read loop</h1>
+          <p class="lede">
+            The single most important line in the handbook. This is how the UI
+            updates after a write — and why you never splice items into lists
+            again.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            <code>invalidateQueries</code> tells the cache: "everything under
+            this key prefix is now suspect — refetch it." Every mutation ends
+            with it. It replaces all manual cache surgery with one declarative
+            line.
+          </p>
+        </div>
+
+        <div class="code" data-lang="js" data-file="the loop">
+          <script type="text/x-code">
+            const queryClient = useQueryClient();
+
+            queryClient.invalidateQueries({ queryKey: ["todos"] });
+
+            // Partial matching: this marks EVERY key that starts with ["todos"] as stale:
+            //   ["todos", { q: "" }]       → stale
+            //   ["todos", { q: "milk" }]   → stale
+            //   ["todos", 5]               → stale
+            //
+            // Active queries (on screen right now) refetch IMMEDIATELY.
+            // Inactive ones refetch the next time a component mounts them.
+            //
+            // The full loop:
+            //   mutate → server confirms → invalidate → auto refetch → UI re-renders
+          </script>
+        </div>
+
+        <h2>Why not just push the new item into the list yourself?</h2>
+        <ul>
+          <li>
+            <strong>Filtered variants.</strong> You typed "milk" earlier —
+            should the new todo appear in that cached list? Invalidation lets
+            the server answer for every variant at once.
+          </li>
+          <li>
+            <strong>Server-owned fields.</strong> The <code>id</code> (and in
+            real apps: timestamps, computed fields) only exist after the server
+            responds.
+          </li>
+          <li>
+            <strong>Ordering and rules.</strong> The server sorts, paginates,
+            deduplicates. Your hand-spliced copy silently drifts from the truth.
+          </li>
+          <li>
+            <strong>One line vs. a bug farm.</strong> The server is the source
+            of truth; invalidation just asks it again.
+          </li>
+        </ul>
+
+        <p>
+          People who've "studied for months" often still do
+          <code>setState([...list, newItem])</code> after a POST — using a
+          synchronization engine as a glorified fetch wrapper. You now know
+          better than they do.
+        </p>
+
+        <div class="callout co-check">
+          <div class="co-head">Checkpoint — answer without looking</div>
+          <p>
+            1. What does invalidating <code>["todos"]</code> do to
+            <code>["todos", { q: "milk" }]</code>?<br />2. When do
+            <em>inactive</em> invalidated queries actually refetch?<br />3.
+            Recite the full write→read loop from the code comment.
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p2"
+        id="update"
+        data-phase="2"
+        data-title="UPDATE with PATCH"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 2 · Write</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~10 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>UPDATE — toggling a todo with PATCH</h1>
+          <p class="lede">
+            Same hook, new verb. The only new idea is passing an object of
+            variables to <code>mutate()</code>.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            The U in CRUD. <code>PATCH</code> sends only the fields that changed
+            (<code>PUT</code> replaces the whole record — PATCH is what you want
+            95% of the time). Since <code>mutationFn</code> takes exactly one
+            argument, multiple values travel as one object:
+            <code>{ id, done }</code>.
+          </p>
+        </div>
+
+        <div class="code" data-lang="jsx" data-file="src/App.jsx (inside App)">
+          <script type="text/x-code">
+            const toggleTodo = useMutation({
+              mutationFn: ({ id, done }) =>
+                api.patch(`/todos/${id}`, { done }).then((r) => r.data),
+              onSuccess: () => queryClient.invalidateQueries({ queryKey: ["todos"] }),
+            });
+
+            // …and in the list row:
+            <input
+              type="checkbox"
+              checked={todo.done}
+              onChange={() => toggleTodo.mutate({ id: todo.id, done: !todo.done })}
+            />
+          </script>
+        </div>
+
+        <p>
+          Read the flow one more time, because it's the same every time:
+          checkbox click → <code>mutate({ id, done })</code> → axios PATCHes →
+          server confirms → invalidate <code>["todos"]</code> → every visible
+          list refetches → the checkbox you clicked re-renders from fresh server
+          data. The component never mutated anything locally.
+        </p>
+
+        <div class="callout co-try">
+          <div class="co-head">Try it now</div>
+          <p>
+            Open the Network tab and click a checkbox. You'll see exactly two
+            requests: the <code>PATCH</code>, then the
+            <code>GET</code> triggered by invalidation. That pair is the
+            heartbeat of every React Query app.
+          </p>
+        </div>
+      </section>
+
+      <section class="step p2" id="delete" data-phase="2" data-title="DELETE">
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 2 · Write</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~10 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>DELETE — with a per-row pending state</h1>
+          <p class="lede">
+            The D completes CRUD. Bonus trick:
+            <code>mutation.variables</code> tells you <em>which</em> row is
+            being deleted, so only that button disables.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            Deleting is a one-liner by now. The interesting part is UX: with one
+            <code>deleteTodo</code> mutation shared by every row,
+            <code>isPending</code> alone would disable <em>all</em> delete
+            buttons. During a mutation, <code>.variables</code> holds whatever
+            you passed to <code>mutate()</code> — compare it to the row's id and
+            only that row reacts.
+          </p>
+        </div>
+
+        <div class="code" data-lang="jsx" data-file="src/App.jsx (inside App)">
+          <script type="text/x-code">
+            const deleteTodo = useMutation({
+              mutationFn: (id) => api.delete(`/todos/${id}`),
+              onSuccess: () => queryClient.invalidateQueries({ queryKey: ["todos"] }),
+            });
+
+            // …and in the list row:
+            <button
+              onClick={() => deleteTodo.mutate(todo.id)}
+              disabled={deleteTodo.isPending && deleteTodo.variables === todo.id}
+            >
+              {deleteTodo.isPending && deleteTodo.variables === todo.id
+                ? "Deleting…"
+                : "Delete"}
+            </button>
+          </script>
+        </div>
+
+        <div class="callout co-gotcha">
+          <div class="co-head">Gotcha</div>
+          <p>
+            This deletion is real — the row disappears from
+            <code>db.json</code> on disk. If you nuke all your seed data while
+            experimenting, just paste the step-3 file back in. (Also a good
+            reminder of what DELETE does in production.)
+          </p>
+        </div>
+
+        <div class="callout co-check">
+          <div class="co-head">Checkpoint — answer without looking</div>
+          <p>
+            1. What does <code>mutation.variables</code> contain, and when?<br />2.
+            All four CRUD mutations end with the same line — what is it?
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p2"
+        id="mutation-lifecycle"
+        data-phase="2"
+        data-title="Mutation lifecycle &amp; UX"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 2 · Write</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~10 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>
+            The mutation lifecycle: <code>onSuccess</code>,
+            <code>onError</code>, <code>onSettled</code>
+          </h1>
+          <p class="lede">
+            Three callbacks cover every outcome of a write — and there's a clean
+            rule for what belongs where.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            Real apps must react to failure, not just success: show a toast,
+            keep the form filled so the user can retry, log the error. These
+            callbacks are the hooks for all of it.
+          </p>
+        </div>
+
+        <div class="code" data-lang="js" data-file="the three callbacks">
+          <script type="text/x-code">
+            const createTodo = useMutation({
+              mutationFn: (newTodo) => api.post("/todos", newTodo).then((r) => r.data),
+
+              onSuccess: (data, variables) => {
+                // server said yes → sync the cache
+                queryClient.invalidateQueries({ queryKey: ["todos"] });
+              },
+              onError: (error, variables) => {
+                // server said no → surface it; the form keeps its text for a retry
+                console.error("Create failed:", error.message);
+              },
+              onSettled: () => {
+                // runs after success OR error → cleanup lives here
+              },
+            });
+          </script>
+        </div>
+
+        <p>
+          And a pattern you'll use constantly — callbacks can <em>also</em> be
+          passed per-call, and they stack on top of the hook-level ones:
+        </p>
+
+        <div class="code" data-lang="js" data-file="per-call callbacks">
+          <script type="text/x-code">
+            // In the component:
+            createTodo.mutate(newTodo, {
+              onSuccess: () => setTitle(""), // UI concern → lives with the UI
+            });
+
+            // Rule of thumb:
+            //   cache concerns (invalidate)  → hook-level onSuccess
+            //   UI concerns (reset, toast, navigate) → per-call onSuccess
+          </script>
+        </div>
+
+        <p>
+          This split becomes important in step 17, when the hook moves into a
+          shared file and can't know about any particular form's state.
+        </p>
+
+        <div class="callout co-check">
+          <div class="co-head">Checkpoint — answer without looking</div>
+          <p>
+            1. Which callback runs regardless of outcome?<br />2. Where does
+            invalidation belong — hook-level or per-call — and why?
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p2"
+        id="full-crud"
+        data-phase="2"
+        data-title="Milestone: the full CRUD app"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 2 · Write</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~25 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Milestone: the complete CRUD app</h1>
+          <p class="lede">
+            Everything from steps 6–15 in one file: searchable list, add form,
+            toggle, delete, real loading and error states. Paste it, run it,
+            then do the exercise below.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            This is the payoff of the handbook's first half — a fully working
+            CRUD screen. It obeys the two hard rules:
+            <strong>zero <code>useEffect</code></strong> anywhere, and
+            <strong>zero server data in <code>useState</code></strong> (the two
+            useStates hold input text — client state — which is exactly what
+            useState is for).
+          </p>
+        </div>
+
+        <div class="code" data-lang="jsx" data-file="src/App.jsx — complete">
+          <script type="text/x-code">
+            import { useState } from "react";
+            import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+            import { api } from "./lib/axios";
+
+            export default function App() {
+              const [q, setQ] = useState("");         // client state: search text
+              const [title, setTitle] = useState(""); // client state: form text
+              const queryClient = useQueryClient();
+
+              // ── READ ─ re-runs automatically whenever `q` changes ──
+              const { data: todos, isPending, isError, error } = useQuery({
+                queryKey: ["todos", { q }],
+                queryFn: () =>
+                  api.get("/todos", { params: q ? { q } : {} }).then((r) => r.data),
+              });
+
+              // every write funnels through this one line
+              const invalidateTodos = () =>
+                queryClient.invalidateQueries({ queryKey: ["todos"] });
+
+              // ── CREATE ──
+              const createTodo = useMutation({
+                mutationFn: (newTodo) => api.post("/todos", newTodo).then((r) => r.data),
+                onSuccess: () => {
+                  setTitle("");
+                  invalidateTodos();
+                },
+              });
+
+              // ── UPDATE ──
+              const toggleTodo = useMutation({
+                mutationFn: ({ id, done }) =>
+                  api.patch(`/todos/${id}`, { done }).then((r) => r.data),
+                onSuccess: invalidateTodos,
+              });
+
+              // ── DELETE ──
+              const deleteTodo = useMutation({
+                mutationFn: (id) => api.delete(`/todos/${id}`),
+                onSuccess: invalidateTodos,
+              });
+
+              const handleAdd = (e) => {
+                e.preventDefault();
+                if (!title.trim()) return;
+                createTodo.mutate({ title: title.trim(), done: false });
+              };
+
+              return (
+                <main style={{ maxWidth: 480, margin: "40px auto", fontFamily: "sans-serif" }}>
+                  <h1>Todos</h1>
+
+                  {/* CREATE */}
+                  <form onSubmit={handleAdd}>
+                    <input
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      placeholder="What needs doing?"
+                    />
+                    <button disabled={createTodo.isPending}>
+                      {createTodo.isPending ? "Adding…" : "Add"}
+                    </button>
+                  </form>
+                  {createTodo.isError && <p>Add failed: {createTodo.error.message}</p>}
+
+                  {/* SEARCH — the parameter lives in the queryKey */}
+                  <input
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="Search…"
+                  />
+
+                  {/* READ states */}
+                  {isPending && <p>Loading…</p>}
+                  {isError && <p>Error: {error.message}</p>}
+
+                  <ul>
+                    {todos?.map((todo) => (
+                      <li key={todo.id}>
+                        {/* UPDATE */}
+                        <input
+                          type="checkbox"
+                          checked={todo.done}
+                          onChange={() =>
+                            toggleTodo.mutate({ id: todo.id, done: !todo.done })
+                          }
+                        />
+                        <span
+                          style={{ textDecoration: todo.done ? "line-through" : "none" }}
+                        >
+                          {todo.title}
+                        </span>
+                        {/* DELETE */}
+                        <button
+                          onClick={() => deleteTodo.mutate(todo.id)}
+                          disabled={deleteTodo.isPending && deleteTodo.variables === todo.id}
+                        >
+                          ✕
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {todos?.length === 0 && <p>Nothing matches.</p>}
+                </main>
+              );
+            }
+          </script>
+        </div>
+
+        <h2>Where each letter of CRUD lives</h2>
+        <ul>
+          <li>
+            <strong>C</strong> — <code>createTodo</code> + the form. POST,
+            disable-while-pending, clear-on-success.
+          </li>
+          <li>
+            <strong>R</strong> — the single <code>useQuery</code> with
+            <code>q</code> in the key. Search is "free".
+          </li>
+          <li>
+            <strong>U</strong> — <code>toggleTodo</code> + the checkbox. PATCH
+            with a variables object.
+          </li>
+          <li>
+            <strong>D</strong> — <code>deleteTodo</code> + the ✕ button, per-row
+            pending via <code>.variables</code>.
+          </li>
+          <li>
+            And all three writes converge on <code>invalidateTodos()</code> —
+            the loop, three times over.
+          </li>
+        </ul>
+
+        <div class="callout co-try">
+          <div class="co-head">THE exercise — this is the one that matters</div>
+          <p>
+            Use the app for two minutes with the devtools open: add, search,
+            toggle, delete, and watch
+            <em>key → mutation → invalidation → refetch</em> happen live. Then
+            <strong
+              >delete this file and rebuild it from memory in 30 minutes</strong
+            >. Constraints: zero <code>useEffect</code>, zero server data in
+            <code>useState</code>. If you feel the urge to reach for either —
+            stop; the key change is your refetch trigger, the invalidation is
+            your state update. Rebuilding this once puts you ahead of most
+            people who've studied React Query for months, because most never
+            close the full loop by hand.
+          </p>
+        </div>
+
+        <div class="callout co-check">
+          <div class="co-head">Checkpoint</div>
+          <p>
+            Pass/fail: can you rebuild this screen from a blank file in 30
+            minutes? If yes — you are functional in React API integration. If
+            not, do the exercise again tomorrow; it's the only thing in this
+            handbook worth repeating.
+          </p>
+        </div>
+      </section>
+      <!-- ============ PHASE 3 · EXPERT PATTERNS ============ -->
+
+      <section
+        class="step p3"
+        id="custom-hooks"
+        data-phase="3"
+        data-title="Custom hooks"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 3 · Expert</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~15 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Extract custom hooks</h1>
+          <p class="lede">
+            Your milestone app works, but the component knows about axios,
+            endpoints, and cache keys. Experts move all of that out — components
+            should describe intent, not plumbing.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            Wrapping each query/mutation in a named hook gives you: reuse across
+            screens (same cache key → same shared data), one place to change an
+            endpoint, testable data logic, and components that read like
+            English. This is the single biggest jump in code quality per minute
+            of effort.
+          </p>
+        </div>
+
+        <div
+          class="code"
+          data-lang="js"
+          data-file="src/features/todos/queries.js"
+        >
+          <script type="text/x-code">
+            import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+            import { api } from "../../lib/axios";
+
+            export function useTodos(q = "") {
+              return useQuery({
+                queryKey: ["todos", { q }],
+                queryFn: () =>
+                  api.get("/todos", { params: q ? { q } : {} }).then((r) => r.data),
+              });
+            }
+
+            function useInvalidateTodos() {
+              const queryClient = useQueryClient();
+              return () => queryClient.invalidateQueries({ queryKey: ["todos"] });
+            }
+
+            export function useCreateTodo() {
+              const invalidate = useInvalidateTodos();
+              return useMutation({
+                mutationFn: (newTodo) => api.post("/todos", newTodo).then((r) => r.data),
+                onSuccess: invalidate,
+              });
+            }
+
+            export function useToggleTodo() {
+              const invalidate = useInvalidateTodos();
+              return useMutation({
+                mutationFn: ({ id, done }) =>
+                  api.patch(`/todos/${id}`, { done }).then((r) => r.data),
+                onSuccess: invalidate,
+              });
+            }
+
+            export function useDeleteTodo() {
+              const invalidate = useInvalidateTodos();
+              return useMutation({
+                mutationFn: (id) => api.delete(`/todos/${id}`),
+                onSuccess: invalidate,
+              });
+            }
+          </script>
+        </div>
+
+        <p>And the component collapses into pure UI:</p>
+
+        <div
+          class="code"
+          data-lang="jsx"
+          data-file="src/App.jsx (after extraction)"
+        >
+          <script type="text/x-code">
+            import { useState } from "react";
+            import { useTodos, useCreateTodo } from "./features/todos/queries";
+
+            export default function App() {
+              const [q, setQ] = useState("");
+              const todos = useTodos(q);
+              const createTodo = useCreateTodo();
+
+              // …render only. Zero fetching logic, zero cache logic, zero axios.
+            }
+          </script>
+        </div>
+
+        <p>
+          Naming convention that scales: <code>use&lt;Entity&gt;</code> /
+          <code>use&lt;Entity&gt;(id)</code> for reads,
+          <code>use&lt;Verb&gt;&lt;Entity&gt;</code> for writes. Notice the
+          per-call callback rule from step 15 paying off here: this shared hook
+          invalidates the cache, and each form clears its own input via
+          <code>mutate(vars, { onSuccess })</code>.
+        </p>
+
+        <div class="callout co-check">
+          <div class="co-head">Checkpoint — answer without looking</div>
+          <p>
+            1. Two components call <code>useTodos("")</code> — how many network
+            requests fire?<br />2. Why does form-clearing NOT belong inside
+            <code>useCreateTodo</code>?
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p3"
+        id="key-factory"
+        data-phase="3"
+        data-title="Query key factories"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 3 · Expert</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~10 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Query key factories</h1>
+          <p class="lede">
+            Keys written as string literals in ten files is how typos ship to
+            production. A factory makes keys typo-proof and invalidation
+            surgical.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            A key factory is a plain object that builds every key for a feature
+            from one place. Because keys build on each other (<code
+              >list()</code
+            >
+            extends <code>all</code>), partial-match invalidation becomes
+            precise: refresh <em>all</em> todo data, only the lists, or one
+            detail record — your choice.
+          </p>
+        </div>
+
+        <div
+          class="code"
+          data-lang="js"
+          data-file="src/features/todos/queries.js (top)"
+        >
+          <script type="text/x-code">
+            export const todoKeys = {
+              all: ["todos"],
+              lists: () => [...todoKeys.all, "list"],
+              list: (filters) => [...todoKeys.lists(), filters], // ["todos","list",{q}]
+              details: () => [...todoKeys.all, "detail"],
+              detail: (id) => [...todoKeys.details(), id],       // ["todos","detail",5]
+            };
+
+            // In hooks:
+            useQuery({ queryKey: todoKeys.list({ q }), queryFn: /* … */ });
+
+            // Invalidation, from broad to surgical:
+            queryClient.invalidateQueries({ queryKey: todoKeys.all });      // everything
+            queryClient.invalidateQueries({ queryKey: todoKeys.lists() });  // lists only
+            queryClient.invalidateQueries({ queryKey: todoKeys.detail(5) });// one record
+          </script>
+        </div>
+
+        <p>
+          Example of why this matters: after renaming todo 5, invalidating
+          <code>todoKeys.all</code> refreshes both the lists <em>and</em> the
+          detail page — one line, no key strings retyped anywhere.
+        </p>
+
+        <div class="callout co-prod">
+          <div class="co-head">Production note</div>
+          <p>
+            One factory per feature, colocated with that feature's hooks (you'll
+            see the folder in step 22). If a key string ever appears inline in a
+            component, treat it as a code review failure.
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p3"
+        id="optimistic"
+        data-phase="3"
+        data-title="Optimistic updates"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 3 · Expert</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~20 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Optimistic updates — instant UI, safe rollback</h1>
+          <p class="lede">
+            Update the screen <em>before</em> the server answers, and undo it if
+            the server says no. Powerful, fiddly, and — honestly — needed less
+            often than tutorials suggest.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            For high-frequency, low-risk toggles (likes, checkboxes, reordering)
+            the invalidation round-trip can feel laggy.
+            <code>onMutate</code> lets you write the expected result into the
+            cache immediately, keep a snapshot, and roll back on error. Reach
+            for it when users <em>feel</em> the delay — not before.
+          </p>
+        </div>
+
+        <div
+          class="code"
+          data-lang="js"
+          data-file="optimistic toggle (v5 pattern)"
+        >
+          <script type="text/x-code">
+            const toggleTodo = useMutation({
+              mutationFn: ({ id, done }) =>
+                api.patch(`/todos/${id}`, { done }).then((r) => r.data),
+
+              // 1) Runs BEFORE the request fires
+              onMutate: async ({ id, done }) => {
+                // 2) Stop in-flight refetches from overwriting our optimistic write
+                await queryClient.cancelQueries({ queryKey: ["todos"] });
+
+                // 3) Snapshot the current cache for rollback
+                const previous = queryClient.getQueryData(["todos", { q: "" }]);
+
+                // 4) Write the expected result into the cache — UI updates instantly
+                queryClient.setQueryData(["todos", { q: "" }], (old = []) =>
+                  old.map((t) => (t.id === id ? { ...t, done } : t))
+                );
+
+                return { previous }; // becomes `context` below
+              },
+
+              // 5) Server said no → restore the snapshot
+              onError: (_err, _vars, context) => {
+                queryClient.setQueryData(["todos", { q: "" }], context.previous);
+              },
+
+              // 6) Either way, re-sync with the server — truth wins in the end
+              onSettled: () => {
+                queryClient.invalidateQueries({ queryKey: ["todos"] });
+              },
+            });
+          </script>
+        </div>
+
+        <h2>The five beats, in English</h2>
+        <ul>
+          <li>
+            <strong>Cancel</strong> pending refetches so they can't clobber your
+            optimistic data.
+          </li>
+          <li><strong>Snapshot</strong> what the cache held.</li>
+          <li>
+            <strong>Write</strong> the hoped-for result with
+            <code>setQueryData</code>.
+          </li>
+          <li>
+            <strong>Roll back</strong> from the snapshot in
+            <code>onError</code>.
+          </li>
+          <li>
+            <strong>Invalidate</strong> in <code>onSettled</code> — the server's
+            answer always wins in the end.
+          </li>
+        </ul>
+
+        <div class="callout co-gotcha">
+          <div class="co-head">
+            Gotcha — why this stayed in the expert phase
+          </div>
+          <p>
+            With parameters in your keys, there isn't <em>one</em> list to patch
+            — there's one per search term.
+            <code
+              >queryClient.setQueriesData({ queryKey: ["todos"] },
+              updater)</code
+            >
+            (note the <strong>s</strong>) updates every matching entry, but now
+            your updater must respect each variant's filter. Creates are worse:
+            no server <code>id</code> yet. This complexity is exactly why plain
+            invalidation is the right default for 90% of apps — optimistic
+            updates are a UX upgrade, not a correctness upgrade.
+          </p>
+        </div>
+
+        <div class="callout co-check">
+          <div class="co-head">Checkpoint — answer without looking</div>
+          <p>
+            1. Why call <code>cancelQueries</code> first?<br />2. Where does the
+            rollback snapshot travel between callbacks?<br />3. Why keep
+            <code>invalidateQueries</code> in <code>onSettled</code> even on
+            success?
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p3"
+        id="interceptors"
+        data-phase="3"
+        data-title="Axios interceptors"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 3 · Expert</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~15 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Axios interceptors — auth &amp; errors in one place</h1>
+          <p class="lede">
+            Because every request flows through your one instance from step 4,
+            two interceptors give the whole app authentication and consistent
+            error messages.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            Interceptors run on every request (before it leaves) and every
+            response (before your code sees it). The two production uses: attach
+            the auth token automatically, and normalize errors so every
+            <code>error.message</code> in your entire app — every
+            <code>isError</code> branch you've written — is already
+            human-readable.
+          </p>
+        </div>
+
+        <div
+          class="code"
+          data-lang="js"
+          data-file="src/lib/axios.js — production version"
+        >
+          <script type="text/x-code">
+            import axios from "axios";
+
+            export const api = axios.create({
+              baseURL: import.meta.env.VITE_API_URL, // from .env — step 23
+            });
+
+            // REQUEST: runs before every request leaves the app
+            api.interceptors.request.use((config) => {
+              const token = localStorage.getItem("token"); // or your auth store
+              if (token) config.headers.Authorization = `Bearer ${token}`;
+              return config;
+            });
+
+            // RESPONSE: runs before any .then() / any React Query hook sees it
+            api.interceptors.response.use(
+              (response) => response,
+              (error) => {
+                // 401 → session expired: one handler for the whole app
+                if (error.response?.status === 401) {
+                  localStorage.removeItem("token");
+                  window.location.assign("/login");
+                }
+                // Normalize: prefer the server's message, fall back gracefully
+                const message =
+                  error.response?.data?.message ?? error.message ?? "Request failed";
+                return Promise.reject(new Error(message));
+              }
+            );
+          </script>
+        </div>
+
+        <div class="callout co-why">
+          <div class="co-head">Why this is the payoff of step 4</div>
+          <p>
+            You made one instance and banned raw axios. Now auth for every
+            current and future endpoint is these few lines — no per-request
+            headers, no copy-pasted error mapping. And because the interceptor
+            <em>rejects</em> with a clean <code>Error</code>, React Query's
+            <code>isError</code>/<code>error.message</code> pipeline just works,
+            everywhere, unchanged.
+          </p>
+        </div>
+
+        <div class="callout co-prod">
+          <div class="co-head">Production note</div>
+          <p>
+            <code>localStorage</code> keeps this example simple, but where the
+            token lives is a real security decision — httpOnly cookies or
+            in-memory storage are safer against XSS. The interceptor pattern
+            stays identical regardless of the storage choice.
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p3"
+        id="pagination"
+        data-phase="3"
+        data-title="Pagination &amp; infinite scroll"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 3 · Expert</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~15 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Pagination &amp; infinite scroll</h1>
+          <p class="lede">
+            Both are the parameters-in-the-key idea wearing different clothes.
+            If step 9 clicked, this is a victory lap.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            Paged tables ("page 3 of 12") use plain <code>useQuery</code> with
+            <code>page</code> in the key, plus one option that keeps the
+            previous page visible while the next loads. Feeds ("load more") use
+            <code>useInfiniteQuery</code>, which stacks pages into one growing
+            cache entry.
+          </p>
+        </div>
+
+        <div class="code" data-lang="jsx" data-file="paged list">
+          <script type="text/x-code">
+            import { keepPreviousData, useQuery } from "@tanstack/react-query";
+
+            const [page, setPage] = useState(1);
+
+            const { data, isPlaceholderData } = useQuery({
+              queryKey: ["todos", { page }],
+              queryFn: () =>
+                api.get("/todos", { params: { _page: page, _limit: 5 } })
+                  .then((r) => r.data),
+              placeholderData: keepPreviousData, // old page stays on screen while
+            });                                  // the new one loads — no flash
+
+            // Dim the list while the next page is loading:
+            //   <ul style={{ opacity: isPlaceholderData ? 0.5 : 1 }}>
+            // (v4 called this option `keepPreviousData: true`)
+          </script>
+        </div>
+
+        <div class="code" data-lang="jsx" data-file="infinite feed">
+          <script type="text/x-code">
+            import { useInfiniteQuery } from "@tanstack/react-query";
+
+            const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
+              useInfiniteQuery({
+                queryKey: ["todos", "infinite"],
+                queryFn: ({ pageParam }) =>
+                  api.get("/todos", { params: { _page: pageParam, _limit: 10 } })
+                    .then((r) => r.data),
+                initialPageParam: 1,
+                getNextPageParam: (lastPage, allPages) =>
+                  lastPage.length === 10 ? allPages.length + 1 : undefined,
+              }); // returning undefined means "no more pages"
+
+            const todos = data?.pages.flat() ?? []; // pages is an array of arrays
+
+            // <button onClick={() => fetchNextPage()}
+            //         disabled={!hasNextPage || isFetchingNextPage}>
+            //   {isFetchingNextPage ? "Loading…" : hasNextPage ? "Load more" : "Done"}
+            // </button>
+          </script>
+        </div>
+
+        <p>
+          Mapping to what you already know: <code>pageParam</code> is just a
+          parameter React Query manages for you instead of putting it in the
+          key; <code>getNextPageParam</code> answers "what's the next page
+          number, or are we done?". Everything else — staleness, invalidation,
+          devtools — behaves exactly like every query you've written.
+        </p>
+
+        <div class="callout co-check">
+          <div class="co-head">Checkpoint — answer without looking</div>
+          <p>
+            1. What does <code>placeholderData: keepPreviousData</code> change
+            about the page-switch experience?<br />2. How does
+            <code>useInfiniteQuery</code> know there are no more pages?
+          </p>
+        </div>
+      </section>
+      <!-- ============ PHASE 4 · PRODUCTION ============ -->
+
+      <section
+        class="step p4"
+        id="prod-structure"
+        data-phase="4"
+        data-title="Production folder structure"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 4 · Production</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~10 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Production folder structure</h1>
+          <p class="lede">
+            The structure real teams use: organized by <em>feature</em>, with a
+            strict one-way flow of dependencies. Learn the tree, then step 23
+            fills in every file.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            Grouping by type (<code>/hooks</code>, <code>/components</code>,
+            <code>/api</code> at the top level) means every feature is smeared
+            across the codebase. Grouping by <strong>feature</strong> means
+            everything about todos lives in one folder — and adding a new entity
+            is "copy the todos folder, rename". This is the shape that survives
+            growth.
+          </p>
+        </div>
+
+        <div class="code" data-lang="text" data-file="project tree">
+          <script type="text/x-code">
+            rq-crud-app/
+            ├─ .env                      ← VITE_API_URL — config out of code
+            ├─ db.json
+            ├─ src/
+            │  ├─ lib/                   ← app-wide singletons
+            │  │  ├─ axios.js            ← THE axios instance (+ interceptors)
+            │  │  └─ queryClient.js      ← THE QueryClient (+ global defaults)
+            │  ├─ features/
+            │  │  └─ todos/              ← everything "todos" lives here
+            │  │     ├─ api.js           ← raw HTTP calls — the ONLY file importing axios
+            │  │     ├─ queries.js       ← key factory + useQuery/useMutation hooks
+            │  │     └─ components/
+            │  │        ├─ TodoList.jsx
+            │  │        ├─ TodoForm.jsx
+            │  │        └─ TodoItem.jsx
+            │  ├─ App.jsx
+            │  └─ main.jsx
+          </script>
+        </div>
+
+        <h2>The one-way dependency rule</h2>
+        <p>Imports flow in exactly one direction, and never backwards:</p>
+        <div class="tblwrap">
+          <table class="tbl">
+            <tr>
+              <th>Layer</th>
+              <th>Its only job</th>
+              <th>May import</th>
+            </tr>
+            <tr>
+              <td>components/</td>
+              <td>Render UI, call hooks</td>
+              <td>queries.js</td>
+            </tr>
+            <tr>
+              <td>queries.js</td>
+              <td>Keys, caching, invalidation</td>
+              <td>api.js</td>
+            </tr>
+            <tr>
+              <td>api.js</td>
+              <td>Endpoints in, data out</td>
+              <td>lib/axios.js</td>
+            </tr>
+            <tr>
+              <td>lib/</td>
+              <td>Configure singletons</td>
+              <td>node_modules only</td>
+            </tr>
+          </table>
+        </div>
+        <p>
+          The payoff of the extra <code>api.js</code> layer: when the backend
+          renames an endpoint, you edit one file. When you migrate off axios
+          someday, you edit one file. Components can't even tell HTTP is
+          involved.
+        </p>
+
+        <div class="callout co-check">
+          <div class="co-head">Checkpoint — answer without looking</div>
+          <p>
+            1. Which is the only file allowed to import from
+            <code>lib/axios.js</code>?<br />2. Where does a brand-new "projects"
+            entity go in this tree?
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p4"
+        id="prod-files"
+        data-phase="4"
+        data-title="The production files"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 4 · Production</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~20 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>The production files — complete refactor</h1>
+          <p class="lede">
+            Every file from the tree, ready to paste. Same app as step 16,
+            production shape. This is the template to reuse in real projects.
+          </p>
+        </header>
+
+        <div class="callout co-what">
+          <div class="co-head">What is this for?</div>
+          <p>
+            This is your production starter kit. Config lives in
+            <code>.env</code>, the API layer isolates HTTP, the hooks own the
+            cache, and components only render. Copy this structure into any real
+            project and swap the endpoints.
+          </p>
+        </div>
+
+        <div class="code" data-lang="env" data-file=".env">
+          <script type="text/x-code">
+            VITE_API_URL=http://localhost:3001
+          </script>
+        </div>
+
+        <div class="callout co-gotcha">
+          <div class="co-head">Gotcha</div>
+          <p>
+            Vite only exposes variables prefixed with <code>VITE_</code>, and it
+            reads <code>.env</code> at startup —
+            <strong>restart <code>npm run dev</code></strong> after editing it.
+            In deployed environments this value becomes your real API host.
+          </p>
+        </div>
+
+        <div class="code" data-lang="js" data-file="src/lib/axios.js">
+          <script type="text/x-code">
+            import axios from "axios";
+
+            export const api = axios.create({
+              baseURL: import.meta.env.VITE_API_URL,
+              headers: { "Content-Type": "application/json" },
+            });
+
+            // Auth + error normalization interceptors from step 20 plug in right here.
+          </script>
+        </div>
+
+        <div class="code" data-lang="js" data-file="src/lib/queryClient.js">
+          <script type="text/x-code">
+            import { QueryClient } from "@tanstack/react-query";
+
+            export const queryClient = new QueryClient({
+              defaultOptions: {
+                queries: {
+                  staleTime: 1000 * 60,       // fresh for 1 min unless overridden
+                  retry: 1,
+                  refetchOnWindowFocus: true, // free freshness — keep it
+                },
+              },
+            });
+          </script>
+        </div>
+
+        <div class="code" data-lang="js" data-file="src/features/todos/api.js">
+          <script type="text/x-code">
+            import { api } from "../../lib/axios";
+
+            // The only file in the feature that knows endpoints exist.
+            export const todosApi = {
+              list: (params) => api.get("/todos", { params }).then((r) => r.data),
+              create: (todo) => api.post("/todos", todo).then((r) => r.data),
+              update: (id, patch) => api.patch(`/todos/${id}`, patch).then((r) => r.data),
+              remove: (id) => api.delete(`/todos/${id}`).then((r) => r.data),
+            };
+          </script>
+        </div>
+
+        <div
+          class="code"
+          data-lang="js"
+          data-file="src/features/todos/queries.js"
+        >
+          <script type="text/x-code">
+            import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+            import { todosApi } from "./api";
+
+            export const todoKeys = {
+              all: ["todos"],
+              list: (filters) => [...todoKeys.all, "list", filters],
+            };
+
+            export function useTodos(q = "") {
+              return useQuery({
+                queryKey: todoKeys.list({ q }),
+                queryFn: () => todosApi.list(q ? { q } : {}),
+              });
+            }
+
+            function useInvalidateTodos() {
+              const queryClient = useQueryClient();
+              return () => queryClient.invalidateQueries({ queryKey: todoKeys.all });
+            }
+
+            export function useCreateTodo() {
+              const invalidate = useInvalidateTodos();
+              return useMutation({ mutationFn: todosApi.create, onSuccess: invalidate });
+            }
+
+            export function useToggleTodo() {
+              const invalidate = useInvalidateTodos();
+              return useMutation({
+                mutationFn: ({ id, done }) => todosApi.update(id, { done }),
+                onSuccess: invalidate,
+              });
+            }
+
+            export function useDeleteTodo() {
+              const invalidate = useInvalidateTodos();
+              return useMutation({ mutationFn: todosApi.remove, onSuccess: invalidate });
+            }
+          </script>
+        </div>
+
+        <div
+          class="code"
+          data-lang="jsx"
+          data-file="src/features/todos/components/ — all three"
+        >
+          <script type="text/x-code">
+            // ─────────── TodoForm.jsx ───────────
+            import { useState } from "react";
+            import { useCreateTodo } from "../queries";
+
+            export function TodoForm() {
+              const [title, setTitle] = useState("");
+              const createTodo = useCreateTodo();
+
+              const handleSubmit = (e) => {
+                e.preventDefault();
+                if (!title.trim()) return;
+                createTodo.mutate(
+                  { title: title.trim(), done: false },
+                  { onSuccess: () => setTitle("") } // UI concern → per-call (step 15)
+                );
+              };
+
+              return (
+                <form onSubmit={handleSubmit}>
+                  <input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="What needs doing?"
+                  />
+                  <button disabled={createTodo.isPending}>
+                    {createTodo.isPending ? "Adding…" : "Add"}
+                  </button>
+                  {createTodo.isError && <p>Failed: {createTodo.error.message}</p>}
+                </form>
+              );
+            }
+
+            // ─────────── TodoItem.jsx ───────────
+            import { useToggleTodo, useDeleteTodo } from "../queries";
+
+            export function TodoItem({ todo }) {
+              const toggle = useToggleTodo();
+              const remove = useDeleteTodo();
+
+              return (
+                <li>
+                  <input
+                    type="checkbox"
+                    checked={todo.done}
+                    onChange={() => toggle.mutate({ id: todo.id, done: !todo.done })}
+                  />
+                  <span>{todo.title}</span>
+                  <button onClick={() => remove.mutate(todo.id)} disabled={remove.isPending}>
+                    Delete
+                  </button>
+                </li>
+              );
+            }
+
+            // ─────────── TodoList.jsx ───────────
+            import { useState } from "react";
+            import { useTodos } from "../queries";
+            import { TodoForm } from "./TodoForm";
+            import { TodoItem } from "./TodoItem";
+
+            export function TodoList() {
+              const [q, setQ] = useState("");
+              const { data: todos, isPending, isError, error } = useTodos(q);
+
+              return (
+                <section>
+                  <TodoForm />
+                  <input
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="Search…"
+                  />
+                  {isPending && <p>Loading…</p>}
+                  {isError && <p>{error.message}</p>}
+                  <ul>
+                    {todos?.map((t) => (
+                      <TodoItem key={t.id} todo={t} />
+                    ))}
+                  </ul>
+                </section>
+              );
+            }
+          </script>
+        </div>
+
+        <div
+          class="code"
+          data-lang="jsx"
+          data-file="src/main.jsx + src/App.jsx"
+        >
+          <script type="text/x-code">
+            // ─────────── main.jsx ───────────
+            import React from "react";
+            import ReactDOM from "react-dom/client";
+            import { QueryClientProvider } from "@tanstack/react-query";
+            import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+            import { queryClient } from "./lib/queryClient";
+            import App from "./App";
+
+            ReactDOM.createRoot(document.getElementById("root")).render(
+              <React.StrictMode>
+                <QueryClientProvider client={queryClient}>
+                  <App />
+                  <ReactQueryDevtools initialIsOpen={false} />
+                </QueryClientProvider>
+              </React.StrictMode>
+            );
+
+            // ─────────── App.jsx ───────────
+            import { TodoList } from "./features/todos/components/TodoList";
+
+            export default function App() {
+              return <TodoList />;
+            }
+          </script>
+        </div>
+
+        <div class="callout co-prod">
+          <div class="co-head">When you're ready for the next rung</div>
+          <p>
+            The natural upgrades to this exact structure, in order:
+            <strong>TypeScript</strong> (type <code>Todo</code> once in the
+            feature, and <code>useTodos</code> becomes fully typed end-to-end),
+            <strong>Zod</strong> (validate server responses in
+            <code>api.js</code> so bad data fails loudly at the boundary), and
+            an <strong>ErrorBoundary</strong> with <code>throwOnError</code> for
+            queries whose failure should take over the screen.
+          </p>
+        </div>
+
+        <div class="callout co-try">
+          <div class="co-head">Try it now</div>
+          <p>
+            Do the refactor for real: create the folders, move the code, delete
+            the old step-16 <code>App.jsx</code> logic. The app should behave
+            identically — that's the proof the layers are clean.
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="step p4"
+        id="ship-it"
+        data-phase="4"
+        data-title="Ship it: checklist + exam"
+      >
+        <header class="step-head">
+          <div class="crumbs">
+            <span class="chip pc">Phase 4 · Production</span>
+            <span class="meta stepcount"></span>
+            <span class="meta">~15 min</span>
+            <span class="chip done-chip">Completed</span>
+          </div>
+          <h1>Ship it — the checklist and the exit exam</h1>
+          <p class="lede">
+            You built CRUD three ways: naive, milestone, production. Here's
+            everything on one screen, the checklist for real projects, and the
+            test that proves it stuck.
+          </p>
+        </header>
+
+        <h2>CRUD, the complete picture</h2>
+        <div class="tblwrap">
+          <table class="tbl">
+            <tr>
+              <th>Letter</th>
+              <th>Hook</th>
+              <th>API layer call</th>
+              <th>Cache step</th>
+              <th>UX detail</th>
+            </tr>
+            <tr>
+              <td>Create</td>
+              <td><code>useCreateTodo</code></td>
+              <td><code>POST /todos</code></td>
+              <td>invalidate <code>todoKeys.all</code></td>
+              <td>
+                disable button on <code>isPending</code>, clear form per-call
+              </td>
+            </tr>
+            <tr>
+              <td>Read</td>
+              <td><code>useTodos(q)</code></td>
+              <td><code>GET /todos?q=</code></td>
+              <td>cached per <code>todoKeys.list({q})</code></td>
+              <td>
+                <code>isPending</code> → skeleton, <code>isError</code> →
+                message
+              </td>
+            </tr>
+            <tr>
+              <td>Update</td>
+              <td><code>useToggleTodo</code></td>
+              <td><code>PATCH /todos/:id</code></td>
+              <td>invalidate (or optimistic)</td>
+              <td>variables object <code>{id, done}</code></td>
+            </tr>
+            <tr>
+              <td>Delete</td>
+              <td><code>useDeleteTodo</code></td>
+              <td><code>DELETE /todos/:id</code></td>
+              <td>invalidate</td>
+              <td>per-row pending via <code>.variables</code></td>
+            </tr>
+          </table>
+        </div>
+
+        <h2>Production checklist</h2>
+        <ol>
+          <li>
+            One axios instance in <code>lib/axios.js</code>;
+            <code>baseURL</code> from <code>.env</code>; interceptors for auth +
+            error normalization.
+          </li>
+          <li>
+            One QueryClient in <code>lib/queryClient.js</code> with a deliberate
+            global <code>staleTime</code> and <code>retry</code>.
+          </li>
+          <li>
+            Feature folders: <code>api.js</code> → <code>queries.js</code> (with
+            a key factory) → <code>components/</code>. Imports flow one way.
+          </li>
+          <li>
+            Every variable a queryFn uses appears in its key. No key strings
+            written inline in components.
+          </li>
+          <li>
+            Every mutation invalidates on success. Every submit button disables
+            on <code>isPending</code>. Every query renders its
+            <code>isError</code> branch.
+          </li>
+          <li>
+            Devtools mounted in development. Zero <code>useEffect</code> for
+            data. Zero server data in <code>useState</code>/Redux/Context.
+          </li>
+        </ol>
+
+        <div class="callout co-try">
+          <div class="co-head">The exit exam — 30 + 25 minutes</div>
+          <p>
+            <strong>Part 1 (30 min):</strong> from an empty Vite project,
+            rebuild the searchable CRUD app from memory — json-server, axios
+            instance, provider, one query, three mutations, invalidation. Pass =
+            it works without peeking.<br /><strong
+              >Part 2 (25 min, active recall):</strong
+            >
+            answer aloud, then verify against the steps — What are a key's two
+            jobs? What does <code>staleTime</code> gate? Name four refetch
+            triggers. Why does axios suit React Query better than fetch? What
+            are the five beats of an optimistic update? Which layer is the only
+            one that imports axios?
+          </p>
+        </div>
+
+        <div class="callout co-check">
+          <div class="co-head">If you passed</div>
+          <p>
+            You can now integrate any REST API into React the way production
+            teams do — and every "advanced" topic you meet next (mutations with
+            optimistic UI, infinite feeds, prefetching, SSR hydration) is a
+            small variation of the loop you've now built from memory:
+            <strong
+              >key → fetch → cache → mutate → invalidate → refetch.</strong
+            >
+            Go point these hooks at a real API.
+          </p>
+        </div>
+      </section>
+
+      <div class="step-footer" id="stepFooter">
+        <div class="next-up" id="nextUp"></div>
+        <div class="foot-row">
+          <button type="button" class="btn" id="prevBtn">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 12H5" />
+              <path d="m12 19-7-7 7-7" />
+            </svg>
+            <span>Previous</span>
+          </button>
+          <div class="foot-right">
+            <button type="button" class="btn btn-skip" id="skipBtn">
+              <span>Skip</span>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </button>
+            <button type="button" class="btn btn-primary" id="completeBtn">
+              <span id="completeLbl">Mark complete &amp; continue</span>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script id="app-js">
+      (function () {
+        "use strict";
+
+        var PHASES = [
+          { name: "Phase 0 · Foundation", cls: "p0" },
+          { name: "Phase 1 · Read — Queries", cls: "p1" },
+          { name: "Phase 2 · Write — Full CRUD", cls: "p2" },
+          { name: "Phase 3 · Expert Patterns", cls: "p3" },
+          { name: "Phase 4 · Production", cls: "p4" },
+        ];
+        var STORE_KEY = "rq-axios-crud-handbook-v1";
+
+        var sections = [].slice.call(document.querySelectorAll("section.step"));
+        var total = sections.length;
+        var current = 0;
+        var done = {};
+
+        var navList = document.getElementById("navList");
+        var contentEl = document.getElementById("content");
+        var footer = document.getElementById("stepFooter");
+        var nextUp = document.getElementById("nextUp");
+        var prevBtn = document.getElementById("prevBtn");
+        var skipBtn = document.getElementById("skipBtn");
+        var completeBtn = document.getElementById("completeBtn");
+        var completeLbl = document.getElementById("completeLbl");
+        var progressFill = document.getElementById("progressFill");
+        var progressBar = document.getElementById("progressBar");
+        var progressBox = document.getElementById("progressBox");
+        var progressCount = document.getElementById("progressCount");
+        var searchInput = document.getElementById("navSearch");
+        var resetBtn = document.getElementById("resetBtn");
+        var menuBtn = document.getElementById("menuBtn");
+        var backdrop = document.getElementById("backdrop");
+
+        function pad(n) {
+          return (n < 10 ? "0" : "") + n;
+        }
+
+        /* ---------- persistence (best-effort, degrades to in-memory) ---------- */
+        function loadState() {
+          return new Promise(function (resolve) {
+            try {
+              if (window.storage && window.storage.get) {
+                window.storage
+                  .get(STORE_KEY)
+                  .then(function (r) {
+                    if (r && r.value) {
+                      try {
+                        var s = JSON.parse(r.value);
+                        done = s.done || {};
+                        current = Math.min(s.current || 0, total - 1);
+                      } catch (e) {}
+                    }
+                    resolve();
+                  })
+                  .catch(function () {
+                    resolve();
+                  });
+                return;
+              }
+            } catch (e) {}
+            resolve();
+          });
+        }
+        function saveState() {
+          try {
+            if (window.storage && window.storage.set) {
+              window.storage
+                .set(
+                  STORE_KEY,
+                  JSON.stringify({ done: done, current: current }),
+                )
+                .catch(function () {});
+            }
+          } catch (e) {}
+        }
+
+        /* ---------- syntax highlighting ---------- */
+        function escapeHtml(s) {
+          return s
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+        }
+        function dedent(src) {
+          var arr = src.replace(/^\n+/, "").replace(/\s+$/, "").split("\n");
+          var min = Infinity;
+          arr.forEach(function (l) {
+            if (l.trim() === "") return;
+            var m = l.match(/^ */)[0].length;
+            if (m < min) min = m;
+          });
+          if (!isFinite(min) || min === 0) return arr.join("\n");
+          return arr
+            .map(function (l) {
+              return l.slice(min);
+            })
+            .join("\n");
+        }
+
+        var JS_RE =
+          /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(`(?:\\[\s\S]|[^\\`])*`|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|(&lt;\/?)([A-Za-z][\w.]*)|\b(import|from|export|default|const|let|var|function|return|if|else|for|while|of|in|new|async|await|try|catch|finally|throw|class|extends|typeof|switch|case|break|continue|do)\b|\b(true|false|null|undefined)\b|\b(0x[\da-fA-F]+|\d+(?:\.\d+)?)\b|([A-Za-z_$][\w$]*)(?=\s*\()/g;
+
+        function hlJS(esc) {
+          return esc.replace(
+            JS_RE,
+            function (m, c, s, lt, tag, kw, lit, num, fn) {
+              if (c) return '<span class="tk-c">' + c + "</span>";
+              if (s) return '<span class="tk-s">' + s + "</span>";
+              if (lt) return lt + '<span class="tk-t">' + tag + "</span>";
+              if (kw) return '<span class="tk-k">' + kw + "</span>";
+              if (lit) return '<span class="tk-l">' + lit + "</span>";
+              if (num) return '<span class="tk-n">' + num + "</span>";
+              if (fn) return '<span class="tk-f">' + fn + "</span>";
+              return m;
+            },
+          );
+        }
+        function hlBash(esc) {
+          var re =
+            /(#[^\n]*)|("(?:\\.|[^"\\\n])*"|'[^'\n]*')|\b(npm|npx|node|cd|mkdir|git)\b|(\s)(--?[a-zA-Z][\w-]*)/g;
+          return esc.replace(re, function (m, c, s, k, sp, fl) {
+            if (c) return '<span class="tk-c">' + c + "</span>";
+            if (s) return '<span class="tk-s">' + s + "</span>";
+            if (k) return '<span class="tk-k">' + k + "</span>";
+            if (fl) return sp + '<span class="tk-n">' + fl + "</span>";
+            return m;
+          });
+        }
+        function hlJSON(esc) {
+          var re =
+            /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?)/g;
+          return esc.replace(re, function (m, key, colon, str, lit, num) {
+            if (key) return '<span class="tk-t">' + key + "</span>" + colon;
+            if (str) return '<span class="tk-s">' + str + "</span>";
+            if (lit) return '<span class="tk-l">' + lit + "</span>";
+            if (num) return '<span class="tk-n">' + num + "</span>";
+            return m;
+          });
+        }
+        function hlText(esc) {
+          return esc.replace(
+            /(←[^\n]*|#[^\n]*)/g,
+            '<span class="tk-c">$1</span>',
+          );
+        }
+        function hlEnv(esc) {
+          return esc.replace(
+            /^([A-Z_]+)(=)/gm,
+            '<span class="tk-t">$1</span>$2',
+          );
+        }
+        function highlight(code, lang) {
+          var esc = escapeHtml(code);
+          if (lang === "bash") return hlBash(esc);
+          if (lang === "json") return hlJSON(esc);
+          if (lang === "text") return hlText(esc);
+          if (lang === "env") return hlEnv(esc);
+          return hlJS(esc);
+        }
+
+        /* ---------- svg helpers ---------- */
+        function svgCopy() {
+          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+        }
+        function svgCheck() {
+          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+        }
+        function svgFileIcon() {
+          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>';
+        }
+        function svgTerm() {
+          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>';
+        }
+
+        /* ---------- code block builder ---------- */
+        function buildCodeBlocks() {
+          [].slice
+            .call(document.querySelectorAll(".code"))
+            .forEach(function (block) {
+              var srcEl = block.querySelector("script");
+              if (!srcEl) return;
+              var raw = dedent(srcEl.textContent);
+              var lang = block.getAttribute("data-lang") || "jsx";
+              var file = block.getAttribute("data-file") || "";
+              block.innerHTML = "";
+
+              var head = document.createElement("div");
+              head.className = "code-head";
+              var fileEl = document.createElement("span");
+              fileEl.className = "code-file";
+              fileEl.innerHTML =
+                (file ? svgFileIcon() : svgTerm()) +
+                "<span>" +
+                escapeHtml(file || (lang === "bash" ? "terminal" : lang)) +
+                "</span>";
+              var right = document.createElement("div");
+              right.className = "code-right";
+              var langEl = document.createElement("span");
+              langEl.className = "code-lang";
+              langEl.textContent = lang;
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "copy-btn";
+              btn.setAttribute("aria-label", "Copy code");
+              btn.innerHTML = svgCopy() + "<span>Copy</span>";
+              btn.addEventListener("click", function () {
+                copyText(raw, btn);
+              });
+              right.appendChild(langEl);
+              right.appendChild(btn);
+              head.appendChild(fileEl);
+              head.appendChild(right);
+
+              var pre = document.createElement("pre");
+              var codeEl = document.createElement("code");
+              codeEl.innerHTML = highlight(raw, lang);
+              pre.appendChild(codeEl);
+              block.appendChild(head);
+              block.appendChild(pre);
+            });
+        }
+
+        function copyText(text, btn) {
+          function ok() {
+            btn.classList.add("copied");
+            btn.innerHTML = svgCheck() + "<span>Copied</span>";
+            setTimeout(function () {
+              btn.classList.remove("copied");
+              btn.innerHTML = svgCopy() + "<span>Copy</span>";
+            }, 1600);
+          }
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.top = "-1000px";
+            document.body.appendChild(ta);
+            ta.select();
+            var okd = false;
+            try {
+              okd = document.execCommand("copy");
+            } catch (e) {}
+            document.body.removeChild(ta);
+            if (okd) ok();
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(ok, fallback);
+          } else {
+            fallback();
+          }
+        }
+
+        /* ---------- nav ---------- */
+        function buildNav() {
+          navList.innerHTML = "";
+          var currentPhase = -1;
+          sections.forEach(function (sec, i) {
+            var ph = parseInt(sec.getAttribute("data-phase"), 10) || 0;
+            if (ph !== currentPhase) {
+              currentPhase = ph;
+              var lab = document.createElement("div");
+              lab.className = "phase-label " + PHASES[ph].cls;
+              lab.innerHTML = '<span class="pdot"></span>' + PHASES[ph].name;
+              navList.appendChild(lab);
+            }
+            var item = document.createElement("div");
+            item.className = "nav-item " + PHASES[ph].cls;
+            item.setAttribute("role", "button");
+            item.setAttribute("tabindex", "0");
+            item.setAttribute("data-idx", i);
+            item.setAttribute(
+              "data-title",
+              (sec.getAttribute("data-title") || "").toLowerCase(),
+            );
+            item.innerHTML =
+              '<span class="nav-num">' +
+              pad(i + 1) +
+              "</span>" +
+              '<span class="nav-title">' +
+              sec.getAttribute("data-title") +
+              "</span>";
+            var check = document.createElement("button");
+            check.type = "button";
+            check.className = "nav-check";
+            check.setAttribute(
+              "aria-label",
+              "Toggle step " + (i + 1) + " done",
+            );
+            check.innerHTML = svgCheck();
+            check.addEventListener("click", function (e) {
+              e.stopPropagation();
+              toggleDone(sec.id);
+            });
+            item.appendChild(check);
+            item.addEventListener("click", function () {
+              show(i);
+              closeDrawer();
+            });
+            item.addEventListener("keydown", function (e) {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                show(i);
+                closeDrawer();
+              }
+            });
+            navList.appendChild(item);
+          });
+        }
+
+        function filterNav() {
+          var q = searchInput.value.trim().toLowerCase();
+          var kids = [].slice.call(navList.children);
+          var pendingLabel = null,
+            labelHasVisible = false;
+          kids.forEach(function (el) {
+            if (el.classList.contains("phase-label")) {
+              if (pendingLabel)
+                pendingLabel.style.display = labelHasVisible ? "" : "none";
+              pendingLabel = el;
+              labelHasVisible = false;
+            } else {
+              var t = el.getAttribute("data-title") || "";
+              var vis = !q || t.indexOf(q) > -1;
+              el.style.display = vis ? "" : "none";
+              if (vis) labelHasVisible = true;
+            }
+          });
+          if (pendingLabel)
+            pendingLabel.style.display = labelHasVisible ? "" : "none";
+        }
+
+        /* ---------- state / render ---------- */
+        function countDone() {
+          var n = 0;
+          sections.forEach(function (s) {
+            if (done[s.id]) n++;
+          });
+          return n;
+        }
+
+        function updateNav() {
+          [].slice
+            .call(navList.querySelectorAll(".nav-item"))
+            .forEach(function (el) {
+              var idx = parseInt(el.getAttribute("data-idx"), 10);
+              var isActive = idx === current;
+              el.classList.toggle("active", isActive);
+              if (isActive) el.setAttribute("aria-current", "true");
+              else el.removeAttribute("aria-current");
+              el.classList.toggle("done", !!done[sections[idx].id]);
+            });
+          var n = countDone();
+          progressFill.style.width = (total ? (n / total) * 100 : 0) + "%";
+          progressCount.textContent = n + " / " + total;
+          progressBar.classList.toggle("full", n === total && total > 0);
+          progressBox.classList.toggle("all", n === total && total > 0);
+          sections.forEach(function (s) {
+            s.classList.toggle("is-done", !!done[s.id]);
+          });
+        }
+
+        function updateFooter() {
+          var isFirst = current === 0,
+            isLast = current === total - 1;
+          var d = !!done[sections[current].id];
+          prevBtn.style.visibility = isFirst ? "hidden" : "visible";
+          nextUp.textContent = isLast
+            ? "This is the last step — the exit exam is above."
+            : "Next: " +
+              pad(current + 2) +
+              " — " +
+              sections[current + 1].getAttribute("data-title");
+          skipBtn.hidden = d || isLast;
+          completeBtn.disabled = d && isLast;
+          completeBtn.classList.toggle("finished", d && isLast);
+          completeLbl.textContent = d
+            ? isLast
+              ? "Course complete"
+              : "Next step"
+            : isLast
+              ? "Mark complete — finish"
+              : "Mark complete & continue";
+        }
+
+        function toggleDone(id) {
+          if (done[id]) delete done[id];
+          else done[id] = true;
+          saveState();
+          updateNav();
+          updateFooter();
+        }
+
+        function show(i) {
+          if (i < 0) i = 0;
+          if (i > total - 1) i = total - 1;
+          current = i;
+          saveState();
+          sections.forEach(function (s, j) {
+            s.classList.toggle("visible", j === i);
+          });
+          sections[i].appendChild(footer);
+          footer.style.display = "";
+          updateNav();
+          updateFooter();
+          contentEl.scrollTop = 0;
+          window.scrollTo(0, 0);
+        }
+
+        /* ---------- wiring ---------- */
+        prevBtn.addEventListener("click", function () {
+          show(current - 1);
+        });
+        skipBtn.addEventListener("click", function () {
+          show(current + 1);
+        });
+        completeBtn.addEventListener("click", function () {
+          var id = sections[current].id;
+          if (!done[id]) {
+            done[id] = true;
+            saveState();
+          }
+          if (current < total - 1) show(current + 1);
+          else {
+            updateNav();
+            updateFooter();
+          }
+        });
+        searchInput.addEventListener("input", filterNav);
+
+        document.addEventListener("keydown", function (e) {
+          var t = e.target;
+          if (
+            t &&
+            (t.tagName === "INPUT" ||
+              t.tagName === "TEXTAREA" ||
+              t.isContentEditable)
+          )
+            return;
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+        });
+
+        function closeDrawer() {
+          document.body.classList.remove("nav-open");
+        }
+        menuBtn.addEventListener("click", function () {
+          document.body.classList.toggle("nav-open");
+        });
+        backdrop.addEventListener("click", closeDrawer);
+
+        var armed = false,
+          armT = null;
+        resetBtn.addEventListener("click", function () {
+          if (!armed) {
+            armed = true;
+            resetBtn.textContent = "Click again to reset";
+            clearTimeout(armT);
+            armT = setTimeout(function () {
+              armed = false;
+              resetBtn.textContent = "Reset progress";
+            }, 2500);
+            return;
+          }
+          armed = false;
+          resetBtn.textContent = "Reset progress";
+          done = {};
+          current = 0;
+          saveState();
+          show(0);
+        });
+
+        /* ---------- init ---------- */
+        footer.style.display = "none";
+        sections.forEach(function (s, i) {
+          var h = s.querySelector(".step-head");
+          if (h) h.setAttribute("data-num", pad(i + 1));
+          var sc = s.querySelector(".stepcount");
+          if (sc) sc.textContent = "Step " + (i + 1) + " of " + total;
+        });
+        buildCodeBlocks();
+        loadState().then(function () {
+          buildNav();
+          show(current);
+        });
+      })();
+    </script>
+  </body>
+</html>
