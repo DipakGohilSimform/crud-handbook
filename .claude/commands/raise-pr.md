@@ -6,11 +6,13 @@ description: Raise a PR for the current branch following the repo's PR guideline
 
 Take the current branch's finished work and open a PR that follows this repo's PR guidelines exactly — do not ask the user to redo formatting after the fact.
 
+**Base branch is always `develop`.** All PRs target `develop` unless the user explicitly overrides.
+
 # ✅ STEPS
 
 ## 1. Sanity check before anything else
 
-- Run `git status` and `git diff` (staged + unstaged) against the base branch to see the full scope of change.
+- Run `git status` and `git diff` (staged + unstaged) against the base branch (`develop`) to see the full scope of change.
 - Run `pnpm type-check` — do not proceed to commit if it fails; fix or surface the errors first.
 - Compute the diff size (`git diff --stat <base>...HEAD`). If the changed lines exceed ~600 (excluding JSON fixtures / generated docs / lockfiles), stop and tell the user which logical pieces could split into separate PRs instead of opening one oversized PR.
 
@@ -58,8 +60,8 @@ Note: this template lives under `.claude/docs/` (not `.github/`), so GitHub will
 
 ## 7. Open the PR
 
-- Use the GitHub MCP tools (or `gh pr create` if the GitHub CLI is available in the environment) targeting the correct base branch.
-- If this branch is a follow-up to an earlier unmerged PR on the same card (task was split because it was too large), base this PR on that PR's branch instead of the default branch, and mention the dependency in the description.
+- Use the GitHub MCP tools (or `gh pr create` if the GitHub CLI is available in the environment) targeting base branch `develop`.
+- If this branch is a follow-up to an earlier unmerged PR on the same card (task was split because it was too large), base this PR on that PR's branch instead of `develop`, and mention the dependency in the description.
 
 ## 8. After opening
 
